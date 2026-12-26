@@ -1,0 +1,41 @@
+# Daybreak
+
+Daybreak is a free, local-first Flutter alarm clock by Max Kendall. It has no ads, subscriptions or accounts. The package and bundle identifier is com.maxkendall.daybreak.
+
+## Availability
+
+- Android 10 and later. The v0.1.0 beta APK for 64-bit ARM phones is at https://github.com/madmax755/clock/releases.
+- iPhone, iOS 26 and later, using AlarmKit. There is no public iPhone download yet.
+- Google Play and the App Store are coming soon.
+- Locked-phone ringing, camera scanning and NFC still need testing on physical phones. Do not rely on the beta as your only alarm.
+
+## Alarms and wake-up challenges
+
+Daybreak supports ordinary alarms, recurring alarms and quick naps of 10, 20 or 30 minutes or a custom duration. A nap can be extended.
+
+Optional wake-up challenges use a QR code, product barcode, compatible NFC tag, a math problem, a memory sequence or paced taps. You can set up two steps and practice with Silent rehearsal. The alarm editor can schedule a separate test in 30 seconds.
+
+An optional backup rings once five minutes after the original challenge alarm if the task is unfinished. Snoozing does not delay it.
+
+Emergency escape works offline. Choose copy codes, timed holds, mental math or paced taps and 15, 30 or 60 seconds of minimum effort. The Silence action is separate from finishing the escape.
+
+## Alarm delivery
+
+Android uses AlarmManager, a native ringing service and a lock-screen activity. Settings → Alarm readiness shows exact alarm access, notifications, full-screen presentation and volume. Reopen the app after a force-stop.
+
+On iPhone, iOS always provides a system Stop control for AlarmKit alerts. It can stop the alert without completing the challenge. The in-app quiet timer controls foreground playback only. The primary weekly schedule runs independently through AlarmKit. Daybreak schedules one backup occurrence at a time and tries to re-arm it after completion, a system action or reopening the app.
+
+## Privacy
+
+Alarms, settings and target records are stored on the device. Scan matching uses a keyed fingerprint. Daybreak does not save camera frames or raw scan contents, or open scanned links. NFC reads compatible tags on-device and can write a random token to a blank writable tag with permission.
+
+Max Kendall does not collect data from use of the app and operates no app backend. On Android, mobile_scanner bundles Google ML Kit for on-device QR and barcode scanning. The SDK sends usage and diagnostic metrics to Google. ML Kit depends on Google Data Transport. The transport-backend-cct library declares INTERNET and ACCESS_NETWORK_STATE, and transport-runtime also declares ACCESS_NETWORK_STATE. Both permissions are in the merged Android release manifest.
+
+Android app backup is disabled and the Android 12+ rules exclude app data from cloud backup and device transfers. iPhone app preferences may be included in device backups. The device-only scan key does not migrate to another iPhone. A generated QR card is exported through the operating system’s share sheet only when requested.
+
+Privacy policy: https://daybreak.maxkendall.com/privacy
+Contact: max@maxkendall.com
+
+## Source and licensing
+
+The source is at https://github.com/madmax755/clock. Daybreak is MIT licensed. Helper scripts in tool/ are GPL-3.0 and fonts are SIL OFL 1.1.

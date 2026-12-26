@@ -1,0 +1,13 @@
+# Daybreak
+
+> Daybreak is a free, open-source Flutter alarm clock for Android 10+ and iPhone with iOS 26+. The v0.1.0 public beta APK is available for 64-bit ARM Android phones. There is no public iPhone download yet.
+
+Max Kendall does not collect data from use of the app. On Android, mobile_scanner bundles Google ML Kit, which scans on-device and sends usage and diagnostic metrics to Google. ML Kit’s Google Data Transport dependencies add INTERNET and ACCESS_NETWORK_STATE to the Android release.
+
+- [Daybreak website](https://daybreak.maxkendall.com/): Features, platform limits and frequently asked questions.
+- [Privacy policy](https://daybreak.maxkendall.com/privacy): On-device scan matching, Android ML Kit metrics, device backups and QR card sharing.
+- [Detailed app information](https://daybreak.maxkendall.com/llms-full.txt): App behavior, availability, delivery and privacy in plain text.
+- [GitHub Releases](https://github.com/madmax755/clock/releases): Android beta APK.
+- [Source and README](https://github.com/madmax755/clock): Implementation, build instructions and licensing.
+
+Locked-phone ringing, camera scanning and NFC still need testing on physical phones. Keep a second alarm while testing.

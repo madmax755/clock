@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171727">
+  <title>Privacy policy — Daybreak</title>
+  <meta name="description" content="How Daybreak handles alarms, camera and NFC access, Android scanner metrics, device backups and QR card sharing.">
+  <link rel="canonical" href="https://daybreak.maxkendall.com/privacy">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell site-header">
+    <a class="brand" href="/"><img src="/assets/daybreak-icon.png" width="36" height="36" alt="">Daybreak</a>
+    <nav aria-label="Main navigation"><a href="/">Back to Daybreak</a></nav>
+  </header>
+  <main id="main">
+    <article class="shell article-page">
+      <h1>Privacy policy</h1>
+      <p>Effective <time datetime="2026-12-26">26 December 2026</time></p>
+      <p>This policy covers Daybreak, the alarm clock app for Android and iPhone, and its public website.</p>
+
+      <h2>What the developer receives</h2>
+      <p>Max Kendall does not collect data from your use of the app. Daybreak has no accounts, developer-operated app servers, ads or tracking added by the developer. Android’s scanner SDK sends its own metrics to Google, as described below.</p>
+      <p>The website uses no analytics, tracking cookies or third-party resources. Links to services such as GitHub take you to those services and their own privacy policies.</p>
+
+      <h2>Alarms and scans</h2>
+      <p>Daybreak stores alarms, settings and challenge targets in app storage on your device. The camera is used to read QR codes and barcodes during setup, rehearsal or a challenge. On iPhone this uses Apple Vision. Scan matching happens on the device. Daybreak does not save camera frames or raw scan contents, or open scanned links. For a paired target it saves a keyed fingerprint, the name you choose, the target type and the last successful check time.</p>
+      <p>Daybreak uses NFC on the device to read compatible tags. If you choose to prepare a blank writable tag, it writes a random token to the tag with your permission.</p>
+
+      <h2>Google ML Kit on Android</h2>
+      <p>On Android, <code>mobile_scanner</code> bundles Google’s ML Kit barcode scanner. It can read codes offline, and Google says ML Kit processes camera images and scan results on-device without sending them to Google. ML Kit sends usage and diagnostic metrics to Google, which may include app and device information, feature usage, performance and errors. See <a href="https://developers.google.com/ml-kit/terms">Google’s ML Kit privacy terms</a> and <a href="https://developers.google.com/ml-kit/android-data-disclosure">Android data disclosure</a>.</p>
+      <p>ML Kit brings in Google Data Transport. Its libraries add the <code>INTERNET</code> and <code>ACCESS_NETWORK_STATE</code> permissions to the Android release, allowing network access and network status checks.</p>
+
+      <h2>Device backups</h2>
+      <p>Daybreak disables Android app backup and declares exclusions for app data in both cloud backups and device-to-device transfer rules on Android 12 and later. On iPhone, app preferences, including alarms and saved target details, may be included in Apple’s device backups when enabled. The scan-matching key uses a device-only Keychain setting and does not migrate to another iPhone. You may need to pair your targets again after restoring to another device. See <a href="https://support.apple.com/en-us/108770">what iCloud backs up</a>.</p>
+
+      <h2>Sharing a generated QR card</h2>
+      <p>If you tap Share QR card, Daybreak creates a temporary PNG containing the generated code and opens your device’s share sheet. The app or service you choose can receive the image and handle it under its own privacy policy. A saved, printed or shared copy can still be used for the challenge.</p>
+
+      <h2>Contact</h2>
+      <p>For privacy questions, email <a href="mailto:max@maxkendall.com">max@maxkendall.com</a>. If you contact Max, he receives the information you choose to send so he can respond.</p>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-layout">
+      <a class="brand" href="/"><img src="/assets/daybreak-icon.png" width="32" height="32" alt="">Daybreak</a>
+      <p>© 2026 Max Kendall</p>
+      <nav aria-label="Footer"><a href="https://github.com/madmax755/clock">Source on GitHub</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

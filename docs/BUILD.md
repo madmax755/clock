@@ -8,6 +8,7 @@ Use JDK 21 and Android SDK 37.0. Install Android SDK Platform 37.0 and its build
 
 ```sh
 flutter pub get --enforce-lockfile
+TZ=America/New_York dart run tool/check_calendar.dart
 flutter build apk --debug --no-pub
 (cd android && bash gradlew :app:testDebugUnitTest)
 flutter run

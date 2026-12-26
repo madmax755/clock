@@ -1,5 +1,6 @@
 package com.maxkendall.daybreak
 
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -45,6 +46,7 @@ internal class AlarmStore(private val context: Context) {
             "authorized" to authorized, "notifications" to notifications, "fullScreen" to fullScreen,
             "audible" to (audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0 &&
                 !audio.isStreamMute(AudioManager.STREAM_ALARM)),
+            "recovered" to recovery.getBoolean("notice", false),
             "scheduled" to nextTimes.keys.toList(), "nextTimes" to nextTimes,
             "revisions" to records.associate { it.id to it.revision },
             "active" to active.map { it.state() },
@@ -116,7 +118,9 @@ internal class AlarmStore(private val context: Context) {
     }
 
     fun cancel(id: String) {
-        replace(entries.filter { it.id == id }, emptyList())
+        val previous = entries.filter { it.id == id }
+        check(previous.none { it.role == Role.ACTIVE }) { "Finish the ringing alarm before cancelling it." }
+        replace(previous, emptyList())
         labels.edit().remove(id).apply()
         refresh()
     }
@@ -176,6 +180,32 @@ internal class AlarmStore(private val context: Context) {
         notifyChange()
     }
 
+    private val recovery by lazy {
+        context.getSharedPreferences("recovery-v1", Context.MODE_PRIVATE)
+    }
+
+    fun acknowledgeRecovery() {
+        recovery.edit().remove("notice").apply()
+    }
+
+    // Only repair on a normal app launch or a system restore event. A stopped
+    // package must stay stopped until the user launches it again.
+    fun onOpen() {
+        if (!checkedLaunch && Build.VERSION.SDK_INT >= 35) {
+            val stopped = runCatching {
+                context.getSystemService(ActivityManager::class.java)
+                    .getHistoricalProcessStartReasons(1)
+                    .firstOrNull { it.pid == android.os.Process.myPid() }?.wasForceStopped()
+            }.getOrNull()
+            if (stopped != null) checkedLaunch = true
+            if (stopped == true && (prefs.all.isNotEmpty() || recovery.contains("opened"))) {
+                recovery.edit().putBoolean("notice", true).apply()
+            }
+            recovery.edit().putBoolean("opened", true).apply()
+        }
+        restore(null)
+    }
+
     /** Re-arm from device-protected snapshots even before the first unlock. */
     fun restore(reason: String?) {
         if (!authorized) return
@@ -203,7 +233,9 @@ internal class AlarmStore(private val context: Context) {
                     }
                     first.at < now - 5 * MINUTE -> replace(group, emptyList())
                     else -> group.forEach {
-                        if (reason != null || operation(it, false) == null) register(it)
+                        // A surviving PendingIntent alone doesn't prove that
+                        // AlarmManager retained a future alarm after a stop.
+                        if (reason != null || it.at > now || operation(it, false) == null) register(it)
                     }
                 }
             }.onFailure { Log.e("Daybreak", "Could not restore alarm", it) }
@@ -212,6 +244,7 @@ internal class AlarmStore(private val context: Context) {
     }
 
     companion object {
+        private var checkedLaunch = false
         const val CHANNEL = "daybreak.alarms"
         var flutterListener: (() -> Unit)? = null
         var lockListener: (() -> Unit)? = null

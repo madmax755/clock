@@ -175,6 +175,7 @@ class _RingingState extends State<Ringing> {
     final now = DateTime.now();
     final until = event.quietUntil?.difference(now).inSeconds ?? 0;
     final challenge = steps.isNotEmpty;
+    final timed = !challenge && rule.protected;
     final task = challenge ? steps[step].first : '';
     final title = challenge
         ? steps[step].map(widget.clock.taskName).join(' or ')
@@ -188,6 +189,8 @@ class _RingingState extends State<Ringing> {
       _ =>
         challenge
             ? 'Complete this task to end your alarm.'
+            : timed
+            ? '${escapes[rule.escape]} · ${rule.escapeSeconds} sec to dismiss'
             : 'Ready when you are.',
     };
     return PopScope(
@@ -241,7 +244,9 @@ class _RingingState extends State<Ringing> {
                               ),
                             ),
                           ),
-                          if (challenge && !widget.practice && !event.silent)
+                          if ((challenge || timed) &&
+                              !widget.practice &&
+                              !event.silent)
                             TextButton.icon(
                               onPressed: busy ? null : silence,
                               icon: const Icon(Icons.volume_off_rounded),
@@ -367,6 +372,8 @@ class _RingingState extends State<Ringing> {
                                               ? null
                                               : () => challenge
                                                     ? start(_Phase.task)
+                                                    : timed
+                                                    ? start(_Phase.escape)
                                                     : complete(),
                                           icon: Icon(
                                             challenge
@@ -374,7 +381,9 @@ class _RingingState extends State<Ringing> {
                                                 : Icons.check,
                                           ),
                                           label: Text(
-                                            !challenge
+                                            timed
+                                                ? 'Start protection task'
+                                                : !challenge
                                                 ? 'Dismiss'
                                                 : type == 'nfc'
                                                 ? 'Scan tag'
@@ -394,7 +403,7 @@ class _RingingState extends State<Ringing> {
                                             ),
                                           ),
                                         ],
-                                        if (challenge &&
+                                        if ((challenge || timed) &&
                                             rule.backup &&
                                             !event.backup)
                                           const Hint(
@@ -420,7 +429,7 @@ class _RingingState extends State<Ringing> {
                             method: rule.escape,
                             seconds: rule.escapeSeconds,
                             occurrence: event.occurrence,
-                            onComplete: () => complete(escaped: true),
+                            onComplete: () => complete(escaped: !timed),
                           ),
                         },
                       ),

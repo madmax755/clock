@@ -8,6 +8,7 @@ import 'design.dart';
 import 'editor.dart';
 import 'challenges/challenges.dart';
 import 'ringing.dart';
+import 'protection.dart';
 
 class Home extends StatefulWidget {
   const Home(this.clock, {super.key});
@@ -110,6 +111,8 @@ class Settings extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              const Caption('Wake-up protection'),
+              ProtectionSettings(clock),
               const Caption('Alarm readiness'),
               if (clock.problem != null) Hint(clock.problem!),
               Group([
@@ -256,11 +259,11 @@ class _AlarmListState extends State<AlarmList> {
     super.dispose();
   }
 
-  Future<void> save(Alarm draft) => attempt(context, () => clock.save(draft));
+  Future<void> save(Alarm draft) => saveAlarm(context, clock, draft);
   Future<void> changeNext(Alarm a) async {
     final draft = a.copy();
     if (!await nextOnly(context, draft) || !mounted) return;
-    if (await attempt(context, () => clock.save(draft)) && mounted) {
+    if (await saveAlarm(context, clock, draft) && mounted) {
       final t = draft.next(DateTime.now())!;
       message(
         context,
@@ -271,7 +274,7 @@ class _AlarmListState extends State<AlarmList> {
   }
 
   Future<void> remove(Alarm a) async {
-    if (await attempt(context, () => clock.save(a, delete: true)) && mounted) {
+    if (await saveAlarm(context, clock, a, delete: true) && mounted) {
       message(
         context,
         '${a.name} removed',
@@ -285,6 +288,7 @@ class _AlarmListState extends State<AlarmList> {
       'edit': 'Edit alarm',
       if (a.repeating && a.enabled && (!apple || a.challenge))
         'once': 'Next occurrence only',
+      if (a.enabled) 'clock': 'Separate Clock backup',
       'duplicate': 'Duplicate',
       if (a.challenge) 'practice': 'Rehearse challenge',
       'test': 'Test in 30 seconds',
@@ -294,6 +298,8 @@ class _AlarmListState extends State<AlarmList> {
     switch (choice) {
       case 'edit':
         await editAlarm(context, clock, rule: a);
+      case 'clock':
+        await clockBackup(context, clock, a);
       case 'duplicate':
         await editAlarm(context, clock, rule: a, duplicate: true);
       case 'once':
@@ -372,6 +378,9 @@ class _AlarmListState extends State<AlarmList> {
                   if (c.mounted) change(() {});
                 },
               ),
+              ProtectionSwitch(draft, () => change(() {})),
+              StrongProtection(draft, () => change(() {})),
+              if (draft.protected) FollowUpSwitch(draft, () => change(() {})),
             ]),
             const SizedBox(height: 16),
             FilledButton(
@@ -398,7 +407,7 @@ class _AlarmListState extends State<AlarmList> {
       child: Group([
         ListTile(
           leading: Icon(a.kind == 'nap' ? Icons.bedtime_outlined : Icons.alarm),
-          title: Text(a.name),
+          title: Text(a.guarded ? '${a.name} · Protected' : a.name),
           subtitle: Text(
             t == null
                 ? 'Not scheduled'
@@ -452,6 +461,15 @@ class _AlarmListState extends State<AlarmList> {
                       const SizedBox(height: 3),
                       Row(
                         children: [
+                          if (a.guarded) ...[
+                            const Icon(
+                              Icons.shield_outlined,
+                              size: 16,
+                              color: peach,
+                              semanticLabel: 'Protected',
+                            ),
+                            const SizedBox(width: 6),
+                          ],
                           if (a.challenge) ...[
                             Icon(
                               taskIcon(clock, a.steps.first.first),
@@ -673,6 +691,7 @@ class _AlarmListState extends State<AlarmList> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (s.recovered) RecoveryNotice(clock),
                     if (warning != null)
                       ListTile(
                         leading: const Icon(Icons.warning_amber_rounded),
@@ -682,7 +701,7 @@ class _AlarmListState extends State<AlarmList> {
                       ),
                     if (first != null &&
                         first.backup &&
-                        first.challenge &&
+                        first.needsTask &&
                         first.armed != null &&
                         t != null &&
                         first.next(now) == t)

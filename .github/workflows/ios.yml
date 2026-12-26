@@ -120,8 +120,13 @@ jobs:
         run: |
           set -euo pipefail
           flags=(--no-pub --release --build-name="$VERSION" --build-number="$((2000 + NUMBER))")
-          flutter build apk "${flags[@]}"
-          flutter build appbundle "${flags[@]}"
+          DAYBREAK_DIRECT_APK=true flutter build apk "${flags[@]}"
+          DAYBREAK_DIRECT_APK=false flutter build appbundle "${flags[@]}"
+          unzip -p build/app/outputs/bundle/release/app-release.aab base/manifest/AndroidManifest.xml > "$RUNNER_TEMP/play-manifest.pb"
+          if grep -aq 'BIND_DEVICE_ADMIN' "$RUNNER_TEMP/play-manifest.pb"; then
+            echo "::error::Device Admin must be absent from the Play bundle"
+            exit 1
+          fi
           mkdir dist
           name="daybreak-$VERSION"
           if [[ "$PUBLISH" != true ]]; then name="$name-debug-signed"; fi

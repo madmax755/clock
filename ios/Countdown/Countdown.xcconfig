@@ -1,0 +1,3 @@
+// Share only Flutter's version information. The extension contains no Flutter engine.
+#include "../Flutter/Generated.xcconfig"
+OTHER_LDFLAGS = $(inherited)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@style/NormalTheme">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#131422</item>
+        <item name="android:colorAccent">#FFB791</item>
+        <item name="android:navigationBarColor">#131422</item>
+    </style>
+</resources>

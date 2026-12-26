@@ -1,0 +1,99 @@
+package com.maxkendall.daybreak
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+
+internal class AlarmAudio(private val context: Context) {
+    private val audio = context.getSystemService(AudioManager::class.java)
+    @Suppress("DEPRECATION")
+    private val vibrator = context.getSystemService(Vibrator::class.java)
+    private val handler = Handler(Looper.getMainLooper())
+    private var player: MediaPlayer? = null
+    private val attributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        .setAudioAttributes(attributes)
+        .build()
+    private var vibrating = false
+
+    fun play(sound: String, vibrate: Boolean = false, fade: Boolean = false, preview: Boolean = false) {
+        stop()
+        if (sound == "stop") return
+        audio.requestAudioFocus(focus)
+        if (vibrate) vibrate()
+        prepare(sound, fade, preview)
+        if (preview) handler.postDelayed(::stop, 6000)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun vibrate() {
+        vibrating = true
+        vibrator.vibrate(
+            VibrationEffect.createWaveform(longArrayOf(0, 500, 250, 350, 1200), 0),
+            attributes,
+        )
+    }
+
+    private fun prepare(sound: String, fade: Boolean, preview: Boolean) {
+        val uri: Uri = when (sound) {
+            "dawn" -> Uri.parse("android.resource://${context.packageName}/${R.raw.dawn}")
+            "pulse" -> Uri.parse("android.resource://${context.packageName}/${R.raw.pulse}")
+            else -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        }
+        val next = MediaPlayer()
+        player = next
+        fun fallback() {
+            if (player !== next) return
+            next.release()
+            player = null
+            if (sound != "dawn") prepare("dawn", fade, preview)
+            else if (!preview && !vibrating) vibrate()
+        }
+        next.setOnErrorListener { _, _, _ -> fallback(); true }
+        next.setOnPreparedListener {
+            if (player !== next) return@setOnPreparedListener
+            next.isLooping = !preview
+            if (fade) {
+                val start = SystemClock.elapsedRealtime()
+                fun ramp() {
+                    if (player !== next) return
+                    val volume = (0.12f + (SystemClock.elapsedRealtime() - start) / 30_000f).coerceAtMost(1f)
+                    next.setVolume(volume, volume)
+                    if (volume < 1f) handler.postDelayed(::ramp, 250)
+                }
+                ramp()
+            }
+            next.start()
+        }
+        try {
+            next.setAudioAttributes(attributes)
+            next.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
+            next.setDataSource(context, uri)
+            next.prepareAsync()
+        } catch (_: Exception) {
+            fallback()
+        }
+    }
+
+    fun stop() {
+        handler.removeCallbacksAndMessages(null)
+        player?.release()
+        player = null
+        if (vibrating) vibrator.cancel()
+        vibrating = false
+        audio.abandonAudioFocusRequest(focus)
+    }
+}

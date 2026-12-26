@@ -569,10 +569,12 @@ class _AlarmEditorState extends State<AlarmEditor> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    TextButton.icon(
-                      onPressed: repeat,
-                      icon: const Icon(Icons.repeat_rounded, size: 18),
-                      label: Text(scheduleLabel(context, a)),
+                    Flexible(
+                      child: TextButton.icon(
+                        onPressed: repeat,
+                        icon: const Icon(Icons.repeat_rounded, size: 18),
+                        label: Text(scheduleLabel(context, a)),
+                      ),
                     ),
                     IconButton(
                       tooltip: 'Choose date',

@@ -79,6 +79,7 @@ class Clock extends ChangeNotifier {
   );
 
   Future<void> preferences() => _serial(() async {
+    if (!_loaded) throw StateError("Unlock your phone and retry.");
     await _persist();
     notifyListeners();
   });
@@ -86,6 +87,8 @@ class Clock extends ChangeNotifier {
   Future<void> refresh() => _serial(_refresh);
   Future<void> _refresh() async {
     try {
+      // A storage failure must never hide an already ringing native alarm.
+      status = Readiness((await channel.invokeMapMethod('status'))!);
       if (!_loaded) {
         final data =
             jsonDecode(await prefs.getString(storageKey) ?? '{}') as Json;
@@ -99,7 +102,6 @@ class Clock extends ChangeNotifier {
         lastTest = data['lastTest'];
         _loaded = true;
       }
-      status = Readiness((await channel.invokeMapMethod('status'))!);
       final journal = await prefs.getString(journalKey);
       var dirty = false;
       if (journal != null) {
@@ -157,7 +159,9 @@ class Clock extends ChangeNotifier {
     ..escape = defaultEscape
     ..escapeSeconds = defaultSeconds;
   bool confirmed(Alarm a) =>
+      problem == null &&
       a.enabled &&
+      status.revisions[a.id] == a.revision &&
       status.registered.contains(a.id) &&
       status.authorized &&
       status.notifications;
@@ -216,10 +220,12 @@ class Clock extends ChangeNotifier {
       await _refresh();
       rethrow;
     }
-    _replace(a, delete);
-    await _persist();
-    await prefs.remove(journalKey);
+    // Only a matching native revision may commit a replacement.
     await _refresh();
+    if (problem != null) throw StateError(problem!);
+    if (!a.enabled && status.registered.contains(a.id)) {
+      throw StateError('Could not confirm alarm cancellation.');
+    }
     if (a.enabled && !confirmed(a) && !status.active.any((f) => f.id == a.id)) {
       throw StateError(
         problem ??
@@ -231,8 +237,13 @@ class Clock extends ChangeNotifier {
   Future<void> action(Firing f, String action, {String? outcome}) => _serial(
     () async {
       await channel.invokeMethod(action, f.args);
-      if (action == 'finish') {
-        final a = byId(f.id);
+      final a = byId(f.id);
+      await _refresh();
+      if (problem != null &&
+          status.active.any((e) => e.occurrence == f.occurrence)) {
+        throw StateError(problem!);
+      }
+      if (action == 'finish' && _loaded) {
         if (a?.kind == 'test') {
           lastTest = '$outcome · ${DateTime.now().toString().substring(0, 16)}';
         }
@@ -244,16 +255,13 @@ class Clock extends ChangeNotifier {
           }),
         );
         await prefs.remove('step.${f.occurrence}');
-        if (a != null && !a.repeating) {
-          if (a.kind == 'alarm') {
-            a.enabled = false;
-          } else {
-            alarms.remove(a);
-          }
+        // A stale dismissal after native snooze must not delete the rule.
+        // _refresh removes only elapsed one-shots that have no registration.
+        if (a?.kind == 'test') {
+          await _persist();
+          notifyListeners();
         }
-        await _persist();
       }
-      await _refresh();
     },
   );
   @override

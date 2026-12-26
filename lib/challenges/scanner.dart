@@ -7,7 +7,7 @@ import 'package:nfc_manager_ndef/nfc_manager_ndef.dart';
 
 import 'scan_data.dart';
 
-class ScanPanel extends StatefulWidget {
+class ScanPanel extends StatelessWidget {
   const ScanPanel({
     super.key,
     required this.type,
@@ -21,10 +21,25 @@ class ScanPanel extends StatefulWidget {
   final Future<bool> Function(String value) onRead;
 
   @override
-  State<ScanPanel> createState() => _ScanPanelState();
+  Widget build(BuildContext context) {
+    // Dispose the reader when a real alarm hides a rehearsal or enrollment.
+    if (!TickerMode.valuesOf(context).enabled) return const SizedBox.shrink();
+    return _LiveScan(this);
+  }
 }
 
-class _ScanPanelState extends State<ScanPanel> with WidgetsBindingObserver {
+class _LiveScan extends StatefulWidget {
+  const _LiveScan(this.panel);
+  final ScanPanel panel;
+  String get type => panel.type;
+  String get name => panel.name;
+  bool get initialize => panel.initialize;
+  Future<bool> Function(String) get onRead => panel.onRead;
+  @override
+  State<_LiveScan> createState() => _ScanPanelState();
+}
+
+class _ScanPanelState extends State<_LiveScan> with WidgetsBindingObserver {
   MobileScannerController? _camera;
   bool _listening = false;
   bool _busy = false;
@@ -156,8 +171,7 @@ class _ScanPanelState extends State<ScanPanel> with WidgetsBindingObserver {
           } on ScanIssue catch (e) {
             issue = e.message;
           } catch (_) {
-            issue =
-                'Couldn’t read the sticker. Unlock your phone and hold it closer.';
+            issue = 'Couldn’t read the sticker. Unlock your phone and hold it closer.';
           } finally {
             _busy = false;
           }

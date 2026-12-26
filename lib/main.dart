@@ -117,28 +117,33 @@ class _DaybreakState extends State<Daybreak> with WidgetsBindingObserver {
         children: [
           ExcludeFocus(
             excluding: f != null,
-            child: Offstage(offstage: f != null, child: child),
+            child: TickerMode(
+              enabled: f == null,
+              child: Offstage(offstage: f != null, child: child),
+            ),
           ),
           if (f != null)
-            Navigator(
-              key: ValueKey(f.occurrence),
-              onGenerateRoute: (_) => MaterialPageRoute<void>(
-                builder: (_) => ListenableBuilder(
-                  listenable: clock,
-                  builder: (context, _) {
-                    final live =
-                        clock.status.active
-                            .where((e) => e.occurrence == f.occurrence)
-                            .firstOrNull ??
-                        f;
-                    return Ringing(
-                      clock: clock,
-                      rule:
-                          clock.byId(live.id) ??
-                          Alarm(id: live.id, label: 'Alarm'),
-                      event: live,
-                    );
-                  },
+            HeroControllerScope.none(
+              child: Navigator(
+                key: ValueKey(f.occurrence),
+                onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) => ListenableBuilder(
+                    listenable: clock,
+                    builder: (context, _) {
+                      final live =
+                          clock.status.active
+                              .where((e) => e.occurrence == f.occurrence)
+                              .firstOrNull ??
+                          f;
+                      return Ringing(
+                        clock: clock,
+                        rule:
+                            clock.byId(live.id) ??
+                            Alarm(id: live.id, label: 'Alarm'),
+                        event: live,
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

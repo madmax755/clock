@@ -21,7 +21,7 @@ concurrency:
 jobs:
   testflight:
     name: iOS (signed IPA)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
       BUNDLE_ID: com.maxkendall.daybreak

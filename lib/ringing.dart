@@ -61,6 +61,14 @@ class _RingingState extends State<Ringing> {
   Firing get event => widget.event;
   bool busy = false, loading = false;
   String? error;
+  bool? retryEscape;
+  Future<bool>? pendingSilence;
+  Future<void> silence() async {
+    pendingSilence = command('silence');
+    await pendingSilence;
+    pendingSilence = null;
+  }
+
   late final Timer ticker;
   @override
   void initState() {
@@ -114,7 +122,8 @@ class _RingingState extends State<Ringing> {
   }
 
   Future<void> complete({bool escaped = false}) async {
-    if (busy) return;
+    if (pendingSilence != null) await pendingSilence;
+    if (!mounted || busy) return;
     unawaited(HapticFeedback.mediumImpact());
     if (!escaped && step + 1 < steps.length) {
       if (!widget.practice) {
@@ -144,7 +153,10 @@ class _RingingState extends State<Ringing> {
           : 'Completed',
     );
     if (!done && mounted) {
-      setState(() => phase = _Phase.ready);
+      setState(() {
+        retryEscape = escaped;
+        phase = _Phase.ready;
+      });
     }
   }
 
@@ -231,12 +243,24 @@ class _RingingState extends State<Ringing> {
                           ),
                           if (challenge && !widget.practice && !event.silent)
                             TextButton.icon(
-                              onPressed: busy ? null : () => command('silence'),
+                              onPressed: busy ? null : silence,
                               icon: const Icon(Icons.volume_off_rounded),
                               label: const Text('Silence'),
                             ),
                         ],
                       ),
+                      if (!widget.practice &&
+                          widget.clock.status.active.length > 1)
+                        Text(
+                          '1 of ${widget.clock.status.active.length} alarms',
+                        ),
+                      if (retryEscape != null)
+                        FilledButton(
+                          onPressed: busy
+                              ? null
+                              : () => complete(escaped: retryEscape!),
+                          child: const Text('Retry dismissal'),
+                        ),
                       if (error != null)
                         Padding(
                           padding: const EdgeInsets.all(8),

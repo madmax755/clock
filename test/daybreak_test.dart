@@ -16,6 +16,7 @@ void main() {
   late Map<String, Json> rules;
   late List<Json> active;
   bool fail = false;
+  bool unavailable = false;
   Future<void> setupClock() async {
     SharedPreferences.setMockInitialValues({});
     SharedPreferencesAsyncPlatform.instance =
@@ -23,11 +24,15 @@ void main() {
     rules = {};
     active = [];
     fail = false;
+    unavailable = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           final m = Map<String, dynamic>.from(call.arguments as Map? ?? {});
           switch (call.method) {
             case 'status':
+              if (unavailable) {
+                throw PlatformException(code: 'offline');
+              }
               return {
                 'authorized': true,
                 'notifications': true,
@@ -197,4 +202,89 @@ void main() {
       await t.pumpWidget(const SizedBox());
     },
   );
+
+  test(
+    'failed readback does not confirm an edited time from stale status',
+    () async {
+      await setupClock();
+      final rule = Alarm(label: 'Work');
+      await clock.save(rule);
+      unavailable = true;
+      await expectLater(clock.save(rule.copy()..hour = 8), throwsStateError);
+      expect(clock.confirmed(clock.alarms.single), isFalse);
+      expect(await clock.prefs.getString(Clock.journalKey), isNotNull);
+      unavailable = false;
+      await clock.refresh();
+      expect(clock.alarms.single.hour, 8);
+      expect(clock.confirmed(clock.alarms.single), isTrue);
+    },
+  );
+  test('unreadable preferences still expose the native firing and never overwrite settings', () async {
+    await setupClock();
+    await clock.prefs.setString(Clock.storageKey, 'bad data');
+    clock.dispose();
+    active = [
+      {'id': 'orphan', 'occurrence': 'alarm'},
+    ];
+    clock = Clock();
+    await clock.start();
+    expect(clock.status.active.single.id, 'orphan');
+    expect(clock.problem, isNotNull);
+    await expectLater(clock.preferences(), throwsStateError);
+    await clock.action(clock.status.active.first, 'finish');
+    expect(active, isEmpty);
+    expect(await clock.prefs.getString(Clock.storageKey), 'bad data');
+  });
+  testWidgets('a failed dismissal can be retried after finishing an escape', (
+    t,
+  ) async {
+    await setupClock();
+    final rule = Alarm(label: 'Work')
+      ..days = [1, 2, 3]
+      ..steps = [
+        ['memory'],
+      ]
+      ..escapeSeconds = 15;
+    await clock.save(rule);
+    active = [
+      {'id': rule.id, 'occurrence': 'test'},
+    ];
+    await clock.refresh();
+    await show(t);
+    await tap(t, find.text('Emergency escape'));
+    await tap(t, find.text('Silence'));
+    expect(active.single['silent'], true);
+    fail = true;
+    for (var i = 0; i < 5; i++) {
+      final code = t
+          .widget<Text>(find.textContaining(RegExp(r'^[0-9]{3}$')))
+          .data!;
+      for (final digit in code.split('')) {
+        await t.tap(find.text(digit));
+        await t.pump();
+      }
+      await t.pump(const Duration(seconds: 3));
+    }
+    await t.pumpAndSettle();
+    expect(find.text('Retry dismissal'), findsOneWidget);
+    fail = false;
+    await tap(t, find.text('Retry dismissal'));
+    expect(active, isEmpty);
+    expect(clock.alarms.single.enabled, isTrue);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('large text, compact screen and six repeat days remain usable', (
+    t,
+  ) async {
+    await setupClock();
+    t.platformDispatcher.textScaleFactorTestValue = 1.7;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await clock.save(
+      Alarm(label: 'Office and school run')..days = [1, 2, 3, 4, 5, 6],
+    );
+    await show(t, width: 320, height: 620);
+    await tap(t, find.textContaining('Office and school run'));
+    expect(find.text('Edit alarm'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
 }

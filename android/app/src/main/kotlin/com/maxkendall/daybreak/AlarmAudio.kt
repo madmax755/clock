@@ -29,20 +29,25 @@ internal class AlarmAudio(private val context: Context) {
         .build()
     private var vibrating = false
 
-    fun play(sound: String, vibrate: Boolean = false, fade: Boolean = false, preview: Boolean = false) {
+    fun play(sound: String, vibrate: Boolean = false, fade: Boolean = false, preview: Boolean = false, pattern: String = "double") {
         stop()
         if (sound == "stop") return
         audio.requestAudioFocus(focus)
-        if (vibrate) vibrate()
+        if (vibrate) vibrate(pattern)
         prepare(sound, fade, preview)
         if (preview) handler.postDelayed(::stop, 6000)
     }
 
     @Suppress("DEPRECATION")
-    private fun vibrate() {
+    private fun vibrate(pattern: String = "double") {
+        val beats = when (pattern) {
+            "steady" -> longArrayOf(0, 900, 900)
+            "quick" -> longArrayOf(0, 200, 150, 200, 150, 200, 700)
+            else -> longArrayOf(0, 500, 250, 350, 1200)
+        }
         vibrating = true
         vibrator.vibrate(
-            VibrationEffect.createWaveform(longArrayOf(0, 500, 250, 350, 1200), 0),
+            VibrationEffect.createWaveform(beats, 0),
             attributes,
         )
     }
@@ -51,7 +56,8 @@ internal class AlarmAudio(private val context: Context) {
         val uri: Uri = when (sound) {
             "dawn" -> Uri.parse("android.resource://${context.packageName}/${R.raw.dawn}")
             "pulse" -> Uri.parse("android.resource://${context.packageName}/${R.raw.pulse}")
-            else -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            else -> if (sound.startsWith("content://")) Uri.parse(sound)
+                    else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         }
         val next = MediaPlayer()
         player = next

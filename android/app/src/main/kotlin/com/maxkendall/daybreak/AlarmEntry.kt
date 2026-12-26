@@ -26,6 +26,7 @@ internal class AlarmEntry(private val data: JSONObject) {
     val quietSeconds: Int get() = data.optInt("quietSeconds")
     val sound: String get() = data.getString("sound")
     val fade: Boolean get() = data.optBoolean("fade")
+    val pattern: String get() = data.optString("vibrationPattern", "double")
     val vibrate: Boolean get() = data.optBoolean("vibrate")
     val isBackup: Boolean get() = data.optBoolean("backupRing")
     val exception: Long get() = data.optLong("overrideAt")
@@ -98,7 +99,7 @@ internal class AlarmEntry(private val data: JSONObject) {
             val fields = listOf(
                 "revision", "id", "next", "days", "hour", "minute", "overrideAt", "travel",
                 "challenge", "quietSeconds", "backup", "snoozeMinutes", "snoozeLimit",
-                "sound", "vibrate", "fade", "kind",
+                "sound", "vibrate", "vibrationPattern", "fade", "kind",
             )
             val data = JSONObject(fields.associateWith { rule[it] })
             data.put("occurrence", UUID.randomUUID().toString())

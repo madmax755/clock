@@ -68,7 +68,12 @@ class Alarm {
   DateTime? date;
   // Absolute instants for an armed one-shot and a single-occurrence exception.
   DateTime? armed, overrideAt, replacement, travelAt;
-  String sound = 'default', escape = 'codes';
+  String sound = 'default',
+      escape = 'codes',
+      toneName = '',
+      vibrationPattern = 'double';
+  String get soundLabel =>
+      sounds[sound] ?? (toneName.isEmpty ? 'Device alarm' : toneName);
   int snoozeMinutes = 5, snoozeLimit = 1, quietSeconds = 30, escapeSeconds = 30;
   bool backup = false, fade = false, vibrate = true;
   List<List<String>> steps = [];
@@ -115,11 +120,13 @@ class Alarm {
     'enabled': enabled,
     'days': days,
     'date': date?.toIso8601String(),
+    'toneName': toneName,
     'armed': armed?.millisecondsSinceEpoch,
     'overrideAt': overrideAt?.millisecondsSinceEpoch,
     'replacement': replacement?.millisecondsSinceEpoch,
     'travelAt': travelAt?.millisecondsSinceEpoch,
     'sound': sound,
+    'vibrationPattern': vibrationPattern,
     'vibrate': vibrate,
     'fade': fade,
     'snoozeMinutes': snoozeMinutes,
@@ -144,6 +151,7 @@ class Alarm {
     'travel': travelAt == when && challenge,
     'challenge': challenge,
     'sound': sound,
+    'vibrationPattern': vibrationPattern,
     'vibrate': vibrate,
     'fade': fade,
     'snoozeMinutes': snoozeMinutes,
@@ -169,6 +177,8 @@ class Alarm {
         ..replacement = timestamp(m['replacement'])
         ..travelAt = timestamp(m['travelAt'])
         ..sound = m['sound']
+        ..toneName = m['toneName'] ?? ''
+        ..vibrationPattern = m['vibrationPattern'] ?? 'double'
         ..vibrate = m['vibrate']
         ..fade = m['fade']
         ..snoozeMinutes = m['snoozeMinutes']

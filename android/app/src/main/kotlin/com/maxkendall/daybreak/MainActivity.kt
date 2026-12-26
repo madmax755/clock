@@ -3,6 +3,7 @@ package com.maxkendall.daybreak
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -33,6 +34,7 @@ class MainActivity : FlutterActivity() {
                     "settings" -> openSettings(call.argument<String>("kind"))
                     "schedule" -> store.schedule(call.arguments as Map<*, *>)
                     "cancel" -> store.cancel(requireNotNull(call.argument<String>("id")))
+                    "tones" -> return@setMethodCallHandler result.success(deviceTones())
                     "preview" -> preview.play(requireNotNull(call.argument<String>("sound")), preview = true)
                     "quiet", "silence", "snooze", "finish" -> store.action(
                         requireNotNull(call.argument<String>("id")),
@@ -84,6 +86,19 @@ class MainActivity : FlutterActivity() {
         if (code == 502) {
             pendingPermission?.success(store.authorized && store.notifications)
             pendingPermission = null
+        }
+    }
+
+    private fun deviceTones(): Map<String, String> {
+        val manager = RingtoneManager(applicationContext).apply { setType(RingtoneManager.TYPE_ALARM) }
+        return buildMap {
+            manager.cursor.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val uri = manager.getRingtoneUri(cursor.position) ?: continue
+                    val title = cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX) ?: continue
+                    if (uri.scheme == "content") put(uri.toString(), title)
+                }
+            }
         }
     }
 

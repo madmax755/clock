@@ -26,6 +26,8 @@ ThemeData daybreakTheme() {
         surfaceContainer: card,
         surfaceContainerLow: card,
         secondary: peach,
+        secondaryContainer: card,
+        onSecondaryContainer: ink,
       );
   return ThemeData(
     fontFamily: 'DM Sans',
@@ -74,6 +76,9 @@ ThemeData daybreakTheme() {
       ),
     ),
     switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? navy : muted,
+      ),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? peach
@@ -325,6 +330,7 @@ class Sunrise extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
+    canvas.clipRect(Offset.zero & size);
     canvas.scale(size.width / 390, size.height / 424);
     final sky = Paint();
     final day = hour >= 7 && hour < 18;

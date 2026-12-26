@@ -414,6 +414,28 @@ class _AlarmEditorState extends State<AlarmEditor> {
     });
   }
 
+  Future<void> deviceTone(BuildContext c, StateSetter change) async {
+    await attempt(c, () async {
+      final tones = await channel.invokeMapMethod<String, String>('tones');
+      if (!c.mounted) return;
+      if (tones == null || tones.isEmpty) {
+        throw StateError('No additional alarm tones available.');
+      }
+      final uri = await choose(
+        c,
+        'Device alarm tones',
+        tones,
+        selected: a.sound,
+      );
+      if (uri == null || !c.mounted) return;
+      change(() {
+        a.sound = uri;
+        a.toneName = tones[uri]!;
+      });
+      await channel.invokeMethod('preview', {'sound': uri});
+    });
+  }
+
   Future<void> sound() async {
     try {
       await panel<void>(
@@ -446,11 +468,47 @@ class _AlarmEditorState extends State<AlarmEditor> {
                     onTap: () => change(() => a.sound = entry.key),
                   ),
                 if (!apple) ...[
+                  ListTile(
+                    leading: Icon(
+                      sounds.containsKey(a.sound)
+                          ? Icons.library_music_outlined
+                          : Icons.check_circle,
+                    ),
+                    title: Text(
+                      sounds.containsKey(a.sound)
+                          ? 'Device alarm tones'
+                          : a.soundLabel,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => deviceTone(c, change),
+                  ),
                   SwitchListTile(
                     title: const Text('Vibrate'),
                     value: a.vibrate,
                     onChanged: (v) => change(() => a.vibrate = v),
                   ),
+                  if (a.vibrate)
+                    ListTile(
+                      title: const Text('Vibration pattern'),
+                      subtitle: Text(
+                        {
+                          'double': 'Double beat',
+                          'steady': 'Steady',
+                          'quick': 'Quick pulses',
+                        }[a.vibrationPattern]!,
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        final option = await choose(c, 'Vibration pattern', {
+                          'double': 'Double beat',
+                          'steady': 'Steady',
+                          'quick': 'Quick pulses',
+                        }, selected: a.vibrationPattern);
+                        if (option != null && c.mounted) {
+                          change(() => a.vibrationPattern = option);
+                        }
+                      },
+                    ),
                   SwitchListTile(
                     title: const Text('Gradual volume'),
                     value: a.fade,
@@ -645,7 +703,7 @@ class _AlarmEditorState extends State<AlarmEditor> {
                   ListTile(
                     leading: const Icon(Icons.music_note_outlined),
                     title: const Text('Sound'),
-                    subtitle: Text(sounds[a.sound]!),
+                    subtitle: Text(a.soundLabel),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: sound,
                   ),

@@ -1,68 +1,65 @@
 <p align="center">
   <img src="assets/icon.svg" width="76" alt="">
 </p>
-
 <h1 align="center">Daybreak</h1>
-
 <p align="center">
   A Flutter alarm clock for iPhone and Android.<br>
   Sleep in on Saturday. Scan the bathroom tag on Monday.
 </p>
 
 <p align="center">
-  <a href="docs/PLAN.md"><strong>Product plan</strong></a> ·
-  <a href="https://github.com/madmax755/clock/raw/refs/heads/main/docs/mockups.html"><strong>Download interactive mockups</strong></a> ·
-  <a href="#roadmap"><strong>Roadmap</strong></a>
+  <a href="https://github.com/madmax755/clock/actions/workflows/tests.yml"><img src="https://github.com/madmax755/clock/actions/workflows/tests.yml/badge.svg?branch=main" alt="Mobile CI"></a>
 </p>
 
 <p align="center">
-  <img src="assets/alarms.png" width="31%" alt="Alarm list with a 7 AM weekday alarm and quick nap">
-  &nbsp;
-  <img src="assets/challenge.png" width="31%" alt="Bathroom NFC challenge with a 30-second quiet window and an optional backup">
-  &nbsp;
-  <img src="assets/ringing.png" width="31%" alt="Morning challenge with Scan tag, one snooze and emergency escape">
+  <a href="#try-it"><strong>Try it</strong></a> ·
+  <a href="docs/PLAN.md"><strong>Product plan</strong></a> ·
+  <a href="docs/BUILD.md"><strong>Build and release</strong></a>
 </p>
 
-**Design stage.** This repository contains the product plan and interactive mockups. There is no installable app yet. The mockups use sample data and cannot ring, read tags or access a camera.
+<p align="center">
+  <img src="docs/screens/alarms.png" width="31%" alt="Daybreak showing the next alarm above a mountain sunrise">
+  &nbsp;
+  <img src="docs/screens/challenge.png" width="31%" alt="A mental math challenge with a 30-second quiet period">
+  &nbsp;
+  <img src="docs/screens/ringing.png" width="31%" alt="An active alarm with Start task, Snooze and Emergency escape">
+</p>
 
-## Try a morning
+**Device beta** · These are Flutter screens with sample alarms. Locked-phone delivery, camera and NFC still need real-device testing. Keep a second alarm for important mornings while testing.
 
-Download [the self-contained HTML file](docs/mockups.html) and open it in a browser. No build or server is required.
+## Try it
 
-1. In **Daybreak**, change the quiet window and turn the backup off. Watch the wake-up summary change.
-2. Choose a different escape task and duration. On a phone, swipe across the panels. Select a panel title to enlarge it.
-3. Open **Ringing** and choose **Emergency escape** to try an accelerated copy-code example. The demo starts partway through and skips the real waiting periods.
+1. Open the latest successful [Tests workflow](https://github.com/madmax755/clock/actions/workflows/tests.yml) on GitHub and download the **daybreak-debug** Android artifact. Unzip it to get the APK. For iPhone, [build with Xcode](docs/BUILD.md).
+2. Tap **+** and tap the large time to change it. Select repeat days or choose a date. Save the alarm and allow native scheduling when prompted.
+3. Choose **Wake-up challenge** to pair a QR code, barcode or NFC sticker. You can also try math, memory or paced taps without any hardware. Set up two steps or allow several targets to complete one step.
+4. Use **Silent rehearsal** to practice. Use **Test** in the editor to schedule a separate alarm in 30 seconds, then lock your phone. Cancel an upcoming test from the alarm list.
 
-## What’s planned
+## Make it yours
 
-- **Everyday alarms** with custom repeat days, labels, sound previews, snooze limits, quick naps and one-off changes that leave the rest of the week alone.
-- **Physical challenges** using a printed QR code, a product barcode or an NFC sticker. Pair a target, name it and rehearse before bed.
-- **Per-alarm controls** for continued ringing or a short quiet walk to a target where supported. An optional second alarm rings once if the challenge remains unfinished.
-- **Emergency escape** that works offline, even when the phone cannot scan. Choose changing codes, timed holds, arithmetic or paced taps, with 15, 30 or 60 seconds of minimum effort.
-- **Local data** with no required account. Keep matching fingerprints on the phone and discard raw scans.
+**Everyday alarms.** Set snooze length and limits, preview sounds, duplicate a routine or start a quick nap. Naps can be extended. On Android, pick a device tone, vibration pattern and gradual volume. Use the alarm menu to skip or move only the next repeat on Android. Both platforms support swapping the next challenge for math while traveling.
 
-## Native alarms
+**A quiet walk.** Keep ringing or take 30 or 60 quiet seconds while getting to a target. An optional backup rings once at the five-minute mark if unfinished. Snoozing never pushes that deadline back.
 
-Flutter handles the interface and challenges. The operating system schedules the wake-up so it can ring with the app closed.
+**Lost the sticker?** [Emergency escape](docs/screens/escape.png) offers code entry, timed holds, mental math or paced taps. Choose 15, 30 or 60 seconds of minimum effort. Mistakes only repeat the current step. Immediate silence remains separate from completion.
 
-On iOS 26+, [AlarmKit](https://developer.apple.com/videos/play/wwdc2025/230/) provides native alerts through Silent and Focus. [Apple keeps a system Stop control](https://developer.apple.com/documentation/alarmkit/alarmpresentation/alert-swift.struct). Stopping the alert and completing a challenge are different actions. The optional backup makes that distinction visible before bed.
+**Local matching.** Daybreak uses a keyed fingerprint to match scans. It does not store the raw scans or camera images, or open scanned links. Pairing a new blank sticker requires explicit consent. No account is required.
 
-On Android, the plan uses [alarm-clock scheduling](https://developer.android.com/develop/background-work/services/alarms/schedule), a native ringing service and a lock-screen alert where allowed. Daybreak should tell you when a permission or setting limits what will happen.
+## How delivery works
 
-## Roadmap
+- **iOS 26+** uses AlarmKit, App Intents and a Countdown Live Activity. [iOS provides a Stop control](https://developer.apple.com/documentation/alarmkit/alarmpresentation/alert-swift.struct). The in-app quiet timer controls foreground playback only. The primary weekly rule runs independently. Daybreak schedules one backup occurrence at a time and re-arms it on completion, system action or reopening the app.
+- **Android 10+** uses AlarmManager, a native ringing service and a lock-screen activity. Check **Settings → Alarm readiness** for exact alarm access, notifications, full-screen presentation and volume. Reopen the app after a force-stop.
 
-| Stage | Milestone |
-| --- | --- |
-| Design | Pick the visual direction, map edge cases and rehearse the main interactions in mockups. |
-| First device build | Verify scheduled ringing, snooze, cancellation and recovery on locked iPhones and Android phones. |
-| Alarm beta | Add the editor, quick naps, offline scanning, configurable escape and backup cancellation. |
-| Release checks | Run overnight tests, check accessibility and verify time changes, restarts and lost permissions. |
-| Later | Add timers, stopwatch, world clocks, widgets and shift schedules. |
+## Development
 
-See the [implementation plan and acceptance checks](docs/PLAN.md#build-sequence-and-acceptance-checks) for details.
+Use Flutter 3.50.4 and Dart 3.14.4. The [build guide](docs/BUILD.md) covers prerequisites, native verification, GitHub Actions and optional signing.
 
-## Feedback
+```sh
+flutter pub get --enforce-lockfile
+flutter analyze --no-pub
+flutter test --no-pub
+flutter run
+```
 
-[Open an issue](https://github.com/madmax755/clock/issues/new) with the morning routine you want to support, the device and OS, and what you expect to happen. Keep actual tag contents and personal QR codes private.
+[Report a problem](https://github.com/madmax755/clock/issues/new) with device model, OS, alarm type, expected time and what happened. Leave personal QR codes and tag contents out of reports.
 
-The design studies embed DM Sans and Space Grotesk under the SIL Open Font License 1.1. Copyright and license notices are included in the HTML.
+The [original design studies](docs/mockups.html) are interactive HTML with sample data. DM Sans and Space Grotesk are distributed under the SIL Open Font License 1.1. See the [app font license](assets/fonts/OFL.txt) and embedded notices in the studies.

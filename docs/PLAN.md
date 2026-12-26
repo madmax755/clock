@@ -1,6 +1,6 @@
 # Daybreak design and build plan
 
-**Status** · Planning and design. The [interactive studies](mockups.html) use sample data and schedule no alarms. Daybreak is the selected visual direction and working name.
+**Status** · Design specification for the device beta. See the [implementation and platform limits](../README.md) for current behavior. The [interactive studies](mockups.html) use sample data and schedule no alarms. Daybreak is the selected visual direction and working name.
 
 **First release** · Flutter on iOS 26+ and Android. Alarms and quick naps come first. Each challenge alarm has its own sound behavior, configurable emergency escape and optional backup ring. Timers, stopwatch and world clocks follow later.
 

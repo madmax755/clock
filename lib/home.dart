@@ -239,9 +239,8 @@ class _AlarmListState extends State<AlarmList> {
             (a) =>
                 a.enabled &&
                 clock.confirmed(a) &&
-                (clock.status.next[a.id] ?? a.armed)?.isBefore(
-                      DateTime.now(),
-                    ) ==
+                (clock.status.next[a.id] ?? (a.repeating ? null : a.armed))
+                        ?.isBefore(DateTime.now()) ==
                     true,
           ) &&
           ticker.tick % 10 == 0) {
@@ -532,9 +531,10 @@ class _AlarmListState extends State<AlarmList> {
     final first = ordered.firstOrNull;
     final t = times[first];
     final rules = clock.alarms.where((a) => a.kind == 'alarm').toList()
-      ..sort(
-        (a, b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute),
-      );
+      ..sort((a, b) {
+        if (a.enabled != b.enabled) return a.enabled ? -1 : 1;
+        return (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute);
+      });
     final top = MediaQuery.paddingOf(context).top;
     final s = clock.status;
     final warning =

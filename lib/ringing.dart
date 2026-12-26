@@ -188,7 +188,7 @@ class _RingingState extends State<Ringing> {
       _ =>
         challenge
             ? 'Complete this task to end your alarm.'
-            : 'Have a good morning.',
+            : 'Ready when you are.',
     };
     return PopScope(
       canPop: widget.practice,
@@ -297,7 +297,13 @@ class _RingingState extends State<Ringing> {
                                       children: [
                                         Digits(now, size: 100),
                                         Text(
-                                          'Good morning',
+                                          rule.kind == 'nap'
+                                              ? 'Time to get up'
+                                              : now.hour < 12
+                                              ? 'Good morning'
+                                              : now.hour < 18
+                                              ? 'Good afternoon'
+                                              : 'Good evening',
                                           style: Theme.of(c)
                                               .textTheme
                                               .titleMedium,

@@ -44,7 +44,7 @@ class RingService : Service() {
         showing = notice.token
         if (playing != ringing?.token) {
             if (ringing == null) audio.stop()
-            else audio.play(ringing.sound, ringing.vibrate, ringing.fade)
+            else audio.play(ringing.sound, ringing.vibrate, ringing.fade, pattern = ringing.pattern)
             playing = ringing?.token
         }
         clearQuietTimer()

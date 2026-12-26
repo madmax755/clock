@@ -23,6 +23,8 @@ class Readiness {
       notifications = m['notifications'] == true,
       fullScreen = m['fullScreen'] == true,
       audible = m['audible'] == true,
+      admin = m['admin'] ?? 'absent',
+      recovered = m['recovered'] == true,
       warning = m['warning'],
       registered = Set<String>.from(m['scheduled'] ?? []),
       revisions = Map<String, String>.from(m['revisions'] ?? {}),
@@ -31,7 +33,8 @@ class Readiness {
           if (timestamp(e.value) != null) e.key as String: timestamp(e.value)!,
       },
       active = [for (final a in m['active'] ?? []) Firing(a)];
-  final bool authorized, notifications, fullScreen, audible;
+  final bool authorized, notifications, fullScreen, audible, recovered;
+  final String admin;
   final String? warning;
   final Set<String> registered;
   final Map<String, String> revisions;
@@ -46,7 +49,7 @@ class Clock extends ChangeNotifier {
   Readiness status = Readiness({});
   static const storageKey = 'daybreak.rules.1';
   static const journalKey = 'daybreak.journal.1';
-  bool dim = false;
+  bool dim = false, protectNew = false;
   String defaultEscape = 'codes';
   int defaultSeconds = 30;
   String? problem, lastTest;
@@ -74,6 +77,7 @@ class Clock extends ChangeNotifier {
       'escape': defaultEscape,
       'seconds': defaultSeconds,
       'dim': dim,
+      'protectNew': protectNew,
       'lastTest': lastTest,
     }),
   );
@@ -99,6 +103,7 @@ class Clock extends ChangeNotifier {
         defaultEscape = data['escape'] ?? 'codes';
         defaultSeconds = data['seconds'] ?? 30;
         dim = data['dim'] ?? false;
+        protectNew = data['protectNew'] ?? false;
         lastTest = data['lastTest'];
         _loaded = true;
       }
@@ -156,6 +161,7 @@ class Clock extends ChangeNotifier {
   String stepsLabel(Alarm a) =>
       a.steps.map((s) => s.map(taskName).join(' or ')).join(' → ');
   Alarm draft() => Alarm()
+    ..protected = protectNew
     ..escape = defaultEscape
     ..escapeSeconds = defaultSeconds;
   bool confirmed(Alarm a) =>
@@ -172,10 +178,25 @@ class Clock extends ChangeNotifier {
     return a.repeating ? a.next(now) : a.armed;
   }
 
-  Future<void> save(Alarm draft, {bool delete = false}) => _serial(() async {
+  Future<void> save(
+    Alarm draft, {
+    bool delete = false,
+    String? approvedRevision,
+  }) => _serial(() async {
     if (!_loaded || problem != null) {
       await _refresh();
       if (problem != null) throw StateError(problem!);
+    }
+    // Validate the saved rule inside the queue. A draft can change its
+    // protection or escape settings, and an alarm can fire mid-confirmation.
+    final original = byId(draft.id);
+    if (status.active.any((f) => f.id == draft.id)) {
+      throw StateError('Finish the ringing alarm before changing it.');
+    }
+    if (original != null &&
+        (original.guarded || approvedRevision != null) &&
+        original.revision != approvedRevision) {
+      throw StateError('Complete the protection task for this alarm first.');
     }
     final a = draft.copy()..revision = uuid.v4();
     if (delete) a.enabled = false;

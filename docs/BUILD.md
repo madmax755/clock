@@ -18,6 +18,20 @@ The Flutter build prepares the Gradle wrapper. The debug APK is under `build/app
 
 On a physical device, test notification access, exact scheduling on Android 12, lock-screen access on Android 14+, Doze, volume, reboot before unlock, clock changes, and reopening after a force-stop. Try a phone without NFC. The [native JVM tests](../android/app/src/test/) cover scheduling decisions independent of a physical device.
 
+### Direct-download APK
+
+The GitHub release APK has an optional Device Admin switch, off by default. Build it with the following command.
+
+```sh
+DAYBREAK_DIRECT_APK=true flutter build apk --release --no-pub
+```
+
+Keep the variable scoped to that command. For Google Play, use the ordinary `flutter build appbundle --release --no-pub`. The normal build excludes the receiver and its metadata. [Google Play’s policy](https://support.google.com/googleplay/android-developer/answer/9888380) prohibits using Device Admin to block removal.
+
+Before distributing a direct APK, check the packaged manifest for DaybreakAdmin protected by BIND_DEVICE_ADMIN and an empty uses-policies element. On a test phone, decline the consent sheet and the Android prompt separately, then activate. Verify the Settings switch follows Android and that deactivation works both in the app and through Device admin apps. Confirm removal is possible afterward. Deactivate before switching to a standard build.
+
+For a protected test alarm, check snooze, skip, edit, delete and the task used to remove protection. Verify the follow-up after Active apps → Stop. Verify a separate backup in the other Clock app, including a weekly alarm that crosses midnight. Test recovery after a force-stop where available. Do not assume every vendor provides the same controls.
+
 ## iOS
 
 Use macOS with Xcode 26.1 or later, an iOS 26 device and a developer team with NFC access. Install CocoaPods for dependencies that require it. Open [Runner.xcworkspace](../ios/Runner.xcworkspace) after running the following commands.
@@ -36,7 +50,7 @@ Test the native Stop and Start challenge controls, the snooze countdown, lock-sc
 
 | Workflow | When | Output |
 | --- | --- | --- |
-| [Tests](../.github/workflows/tests.yml) | Code pushes, pull requests and manual runs | Flutter analysis and tests, Android debug APK and JVM tests, unsigned iOS build including Countdown |
+| [Tests](../.github/workflows/tests.yml) | Code pushes, pull requests and manual runs | Flutter analysis and tests, Android debug APK, direct ARM64 APK, manifest checks and JVM tests, unsigned iOS build including Countdown |
 | [Build](../.github/workflows/ios.yml) | Manual or a published non-prerelease | Compute a version, build Android APK/AAB and dispatch the iOS workflow. Publishing defaults off on manual runs. |
 | [iOS release](../.github/workflows/ios-release.yml) | Manual or dispatched by Build | Unsigned IPA, optionally attached to an existing release |
 | [iOS TestFlight](../.github/workflows/ios-testflight.yml) | Explicit signed build | Signed IPA. Upload requires a separate opt-in. |

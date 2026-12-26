@@ -1,0 +1,4 @@
+<resources>
+    <string name="admin_title">Daybreak uninstall protection</string>
+    <string name="admin_description">Deactivate Daybreak before uninstalling. Turn this off at any time in Daybreak settings or Android’s Device admin apps. No device security policies are requested.</string>
+</resources>

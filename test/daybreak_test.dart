@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:daybreak/alarm.dart';
 import 'package:daybreak/clock.dart';
 import 'package:daybreak/main.dart';
+import 'package:daybreak/protection.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,10 @@ void main() {
   late Clock clock;
   late Map<String, Json> rules;
   late List<Json> active;
+  Json? backup;
+  String admin = 'absent';
+  final adminCalls = <bool>[];
+  bool recovered = false;
   bool fail = false;
   bool unavailable = false;
   Future<void> setupClock() async {
@@ -22,6 +27,10 @@ void main() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     rules = {};
+    backup = null;
+    admin = 'absent';
+    adminCalls.clear();
+    recovered = false;
     active = [];
     fail = false;
     unavailable = false;
@@ -34,6 +43,8 @@ void main() {
                 throw PlatformException(code: 'offline');
               }
               return {
+                'admin': admin,
+                'recovered': recovered,
                 'authorized': true,
                 'notifications': true,
                 'fullScreen': true,
@@ -42,6 +53,16 @@ void main() {
                 'active': active,
                 'revisions': rules.map((id, a) => MapEntry(id, a['revision'])),
               };
+            case 'setAdmin':
+              adminCalls.add(m['enabled']);
+              if (!m['enabled']) admin = 'off';
+              break;
+            case 'clockBackup':
+              backup = m;
+              break;
+            case 'acknowledgeRecovery':
+              recovered = false;
+              break;
             case 'schedule':
               if (fail) {
                 throw PlatformException(
@@ -130,6 +151,232 @@ void main() {
     await t.tap(finder.first);
     await t.pumpAndSettle();
   }
+
+  test(
+    'saved protection resists edits, cancellation and stale approvals',
+    () async {
+      await setupClock();
+      clock.protectNew = true;
+      await clock.save(clock.draft()..days = [1, 2]);
+      clock.dispose();
+      clock = Clock();
+      await clock.start();
+      final a = clock.alarms.single;
+      expect(clock.draft().protected, isTrue);
+      expect(a.guarded, isTrue);
+      expect(rules[a.id]!['challenge'], isTrue);
+      for (final edit in [
+        a.copy()..protected = false,
+        a.copy()..enabled = false,
+        a.copy()..overrideAt = a.armed,
+      ]) {
+        await expectLater(clock.save(edit), throwsStateError);
+      }
+      await expectLater(clock.save(a, delete: true), throwsStateError);
+      await clock.save(a.copy()..hour = 9, approvedRevision: a.revision);
+      await expectLater(
+        clock.save(a, approvedRevision: a.revision),
+        throwsStateError,
+      );
+      expect(clock.alarms.single.hour, 9);
+    },
+  );
+
+  test(
+    'Clock rotates weekdays, rounds naps up and rejects wrong dates',
+    () async {
+      await setupClock();
+      final weekly = ClockCopy.weekly(
+        Alarm(hour: 23, minute: 58)..days = [1, 6, 7],
+        5,
+      );
+      expect(weekly.days, [1, 2, 7]);
+      expect(weekly.arguments, {
+        'hour': 0,
+        'minute': 3,
+        'days': [2, 3, 1],
+      });
+      final now = DateTime(2026, 1, 4, 23, 30);
+      final once = ClockCopy.once(DateTime(2026, 1, 4, 23, 58, 7), 5);
+      expect(once.time, DateTime(2026, 1, 5, 0, 4));
+      expect(once.canSend(now), isTrue);
+      expect(once.canSend(once.time), isFalse);
+      expect(ClockCopy.once(DateTime(2026, 1, 6, 7), 0).canSend(now), isFalse);
+    },
+  );
+  Future<void> finishTaps(WidgetTester t) async {
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(seconds: 3));
+      await tap(t, find.text('Confirm'));
+    }
+  }
+
+  testWidgets(
+    'protected deletion can be cancelled or confirmed with a fresh task',
+    (t) async {
+      await setupClock();
+      await clock.save(
+        Alarm(label: 'Gym')
+          ..protected = true
+          ..escape = 'taps'
+          ..escapeSeconds = 15,
+      );
+      await show(t, width: 320, height: 620);
+      for (var i = 0; i < 2; i++) {
+        await tap(t, find.byTooltip('Options for Gym'));
+        await tap(t, find.text('Delete alarm'));
+        expect(find.text('Delete Gym?'), findsOneWidget);
+        if (i == 0) {
+          await tap(t, find.text('Keep alarm unchanged'));
+          expect(rules, hasLength(1));
+        } else {
+          await finishTaps(t);
+          expect(rules, isEmpty);
+        }
+      }
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'protected ringing keeps emergency silence and requires timed dismissal',
+    (t) async {
+      await setupClock();
+      final a = Alarm()
+        ..protected = true
+        ..escape = 'taps'
+        ..escapeSeconds = 15;
+      await clock.save(a);
+      active = [
+        {'id': a.id, 'occurrence': 'wake'},
+      ];
+      await clock.refresh();
+      await show(t);
+      expect(find.text('Dismiss'), findsNothing);
+      await tap(t, find.text('Start protection task'));
+      await tap(t, find.text('Silence'));
+      expect(active.single['silent'], true);
+      await finishTaps(t);
+      expect(active, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'Clock handoff sends only regular time and repeat days, without changing Daybreak',
+    (t) async {
+      await setupClock();
+      final a = Alarm(label: 'Private', hour: 7, minute: 20)..days = [1, 7];
+      await clock.save(a);
+      await show(t);
+      await tap(t, find.byTooltip('Options for Private'));
+      await tap(t, find.text('Separate Clock backup'));
+      expect(backup, isNull);
+      await tap(t, find.text('Set in Clock'));
+      expect(backup, {
+        'hour': 7,
+        'minute': 25,
+        'days': [2, 1],
+      });
+      expect(rules, hasLength(1));
+      expect(clock.alarms.single.minute, 20);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('recovery notice reports confirmed alarms and can be cleared', (
+    t,
+  ) async {
+    await setupClock();
+    recovered = true;
+    await clock.save(Alarm());
+    await show(t);
+    expect(
+      find.textContaining('1 of 1 enabled alarms confirmed'),
+      findsOneWidget,
+    );
+    await tap(t, find.byTooltip('Dismiss recovery notice'));
+    expect(find.text('Daybreak was force-stopped'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'Device Admin requires consent and follows system state even after cancellation',
+    (t) async {
+      await setupClock();
+      await show(t, width: 320, height: 620);
+      await tap(t, find.byTooltip('Alarm settings'));
+      final setting = find.text('Uninstall protection');
+      expect(setting, findsNothing);
+      admin = 'off';
+      await clock.refresh();
+      await t.pumpAndSettle();
+      await tap(t, setting);
+      await tap(t, find.text('Keep off'));
+      expect(adminCalls, isEmpty);
+      await tap(t, setting);
+      await tap(t, find.text('Continue to Android'));
+      expect(adminCalls, [true]);
+      expect(find.textContaining('Device Admin active.'), findsNothing);
+      admin = 'on';
+      await clock.refresh();
+      await t.pumpAndSettle();
+      expect(find.textContaining('Device Admin active.'), findsOneWidget);
+      await tap(t, setting);
+      expect(adminCalls, [true, false]);
+      expect(clock.status.admin, 'off');
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('protected nap gets a native follow-up and a guarded extension', (
+    t,
+  ) async {
+    await setupClock();
+    await show(t);
+    await tap(t, find.text('Quick nap'));
+    await tap(t, find.text('Protect alarm'));
+    await tap(t, find.text('Ring again after 5 minutes'));
+    await tap(t, find.textContaining('Nap 20 min'));
+    expect(rules.values.single['challenge'], true);
+    expect(rules.values.single['backup'], true);
+    await tap(t, find.text('Extend 5 minutes'));
+    expect(find.text('Change Quick nap?'), findsOneWidget);
+    await tap(t, find.text('Keep alarm unchanged'));
+    expect(
+      clock.alarms.single.armed!.difference(DateTime.now()).inMinutes,
+      lessThanOrEqualTo(20),
+    );
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'strong protection keeps the wake-up task and never requests admin',
+    (t) async {
+      await setupClock();
+      admin = 'off';
+      await clock.save(
+        Alarm(label: 'Morning')
+          ..steps = [
+            ['memory'],
+          ],
+      );
+      await show(t);
+      await tap(t, find.byTooltip('Options for Morning'));
+      await tap(t, find.text('Edit alarm'));
+      await tap(t, find.text('Use strong protection'));
+      await tap(t, find.text('Save alarm'));
+      final a = clock.alarms.single;
+      expect(a.guarded, true);
+      expect(a.steps.single, ['memory']);
+      expect(a.escapeSeconds, 60);
+      expect(rules[a.id]!['backup'], true);
+      expect(rules[a.id]!['snoozeLimit'], 0);
+      expect(rules[a.id]!['quietSeconds'], 0);
+      expect(adminCalls, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets(
     'empty state to saved alarm, duplicate, quick nap and cancellation',

@@ -1,11 +1,13 @@
 package com.maxkendall.daybreak
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.provider.AlarmClock
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -13,6 +15,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val store by lazy { AlarmStore(this) }
+    private val protection by lazy { UninstallProtection(this) }
     private val preview by lazy { AlarmAudio(this) }
     private var pendingPermission: MethodChannel.Result? = null
     private lateinit var channel: MethodChannel
@@ -25,11 +28,20 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "daybreak/alarms")
         AlarmStore.flutterListener = changed
-        store.restore(null)
+        store.onOpen()
         channel.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
-                    "status" -> return@setMethodCallHandler result.success(store.status())
+                    "status" -> return@setMethodCallHandler result.success(
+                        store.status() + ("admin" to runCatching { protection.status() }.getOrDefault("unavailable")),
+                    )
+                    "setAdmin" -> protection.setEnabled(requireNotNull(call.argument<Boolean>("enabled")))
+                    "clockBackup" -> clockBackup(
+                        requireNotNull(call.argument<Int>("hour")),
+                        requireNotNull(call.argument<Int>("minute")),
+                        requireNotNull(call.argument<List<Int>>("days")),
+                    )
+                    "acknowledgeRecovery" -> store.acknowledgeRecovery()
                     "request" -> return@setMethodCallHandler request(result)
                     "settings" -> openSettings(call.argument<String>("kind"))
                     "schedule" -> store.schedule(call.arguments as Map<*, *>)
@@ -65,6 +77,24 @@ class MainActivity : FlutterActivity() {
         pendingPermission?.success(false)
         pendingPermission = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    // The receiving app owns this alarm. Android doesn't report whether
+    // the user saved it, so never mark it as a confirmed Daybreak alarm.
+    private fun clockBackup(hour: Int, minute: Int, days: List<Int>) {
+        require(hour in 0..23 && minute in 0..59 && days.all { it in 1..7 })
+        val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+            putExtra(AlarmClock.EXTRA_HOUR, hour)
+            putExtra(AlarmClock.EXTRA_MINUTES, minute)
+            putExtra(AlarmClock.EXTRA_MESSAGE, "Daybreak backup")
+            putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+            if (days.isNotEmpty()) putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(days))
+        }
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            error("No compatible clock found. Set this alarm manually in another clock app.")
+        }
     }
 
     private fun request(result: MethodChannel.Result) {

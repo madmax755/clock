@@ -75,11 +75,13 @@ class Alarm {
   String get soundLabel =>
       sounds[sound] ?? (toneName.isEmpty ? 'Device alarm' : toneName);
   int snoozeMinutes = 5, snoozeLimit = 1, quietSeconds = 30, escapeSeconds = 30;
-  bool backup = false, fade = false, vibrate = true;
+  bool protected = false, backup = false, fade = false, vibrate = true;
   List<List<String>> steps = [];
 
   bool get repeating => days.isNotEmpty;
   bool get challenge => steps.isNotEmpty;
+  bool get guarded => protected && enabled;
+  bool get needsTask => challenge || protected;
   String get name => label.trim().isEmpty
       ? switch (kind) {
           'test' => 'Test alarm',
@@ -134,6 +136,7 @@ class Alarm {
     'steps': steps,
     'quietSeconds': quietSeconds,
     'backup': backup,
+    'protected': protected,
     'escape': escape,
     'escapeSeconds': escapeSeconds,
   };
@@ -149,7 +152,7 @@ class Alarm {
     'next': when.millisecondsSinceEpoch,
     if (overrideAt != null) 'overrideAt': overrideAt!.millisecondsSinceEpoch,
     'travel': travelAt == when && challenge,
-    'challenge': challenge,
+    'challenge': needsTask,
     'sound': sound,
     'vibrationPattern': vibrationPattern,
     'vibrate': vibrate,
@@ -157,7 +160,7 @@ class Alarm {
     'snoozeMinutes': snoozeMinutes,
     'snoozeLimit': snoozeLimit,
     'quietSeconds': quietSeconds,
-    'backup': challenge && backup,
+    'backup': needsTask && backup,
   };
 
   factory Alarm.fromJson(Json m) =>
@@ -186,6 +189,7 @@ class Alarm {
         ..steps = [for (final row in m['steps']) List<String>.from(row)]
         ..quietSeconds = m['quietSeconds']
         ..backup = m['backup']
+        ..protected = m['protected'] ?? false
         ..escape = m['escape']
         ..escapeSeconds = m['escapeSeconds'];
 }

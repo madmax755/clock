@@ -52,6 +52,25 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Verify direct-download APK and standard build
+        run: |
+          set -euo pipefail
+          DAYBREAK_DIRECT_APK=true flutter build apk --release --target-platform android-arm64 --no-pub
+          inspector="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          "$inspector" manifest print build/app/outputs/flutter-apk/app-release.apk > "$RUNNER_TEMP/direct.xml"
+          "$inspector" manifest print build/app/outputs/flutter-apk/app-debug.apk > "$RUNNER_TEMP/standard.xml"
+          grep -q 'com.maxkendall.daybreak.DaybreakAdmin' "$RUNNER_TEMP/direct.xml"
+          if grep -q 'BIND_DEVICE_ADMIN' "$RUNNER_TEMP/standard.xml"; then
+            echo "::error::Device Admin must be absent from standard builds"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daybreak-direct-arm64-debug-signed
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
   ios:
     name: iOS (AlarmKit + Countdown)
     runs-on: macos-26-intel

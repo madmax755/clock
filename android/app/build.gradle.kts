@@ -23,6 +23,18 @@ android {
     compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
+    // Only the direct-download release APK includes the optional Device
+    // Admin receiver. Normal builds (including the Play bundle) omit it.
+    val direct = providers.environmentVariable("DAYBREAK_DIRECT_APK").orNull == "true" &&
+        gradle.startParameter.taskNames.map { it.substringAfterLast(':') } == listOf("assembleRelease")
+    sourceSets.getByName("main").java.srcDir(
+        if (direct) "src/direct/kotlin" else "src/standard/kotlin"
+    )
+    if (direct) {
+        sourceSets.getByName("release").manifest.srcFile("src/direct/AndroidManifest.xml")
+        sourceSets.getByName("main").res.srcDir("src/direct/res")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -5,6 +5,7 @@ import 'alarm.dart';
 import 'clock.dart';
 import 'design.dart';
 import 'ringing.dart';
+import 'protection.dart';
 
 Future<String?> pickTask(
   BuildContext context,
@@ -197,7 +198,12 @@ class _ChallengeSettingsState extends State<ChallengeSettings> {
             icon: const Icon(Icons.add),
             label: Text(a.challenge ? 'Add a second step' : 'Add a challenge'),
           ),
-        if (!a.challenge) const Hint('This alarm can be dismissed normally.'),
+        if (!a.challenge)
+          Hint(
+            a.protected
+                ? 'The protection task is still required.'
+                : 'This alarm can be dismissed normally.',
+          ),
         if (a.challenge) ...[
           const Caption('While I get up'),
           Group([
@@ -288,7 +294,7 @@ Future<void> configureChallenge(
     );
   }
   if (!a.challenge) {
-    a.backup = false;
+    if (!a.protected) a.backup = false;
     a.travelAt = null;
   }
 }
@@ -322,6 +328,7 @@ Future<void> scheduleTest(BuildContext context, Clock clock, Alarm rule) async {
   final test = rule.copy()
     ..id = uuid.v4()
     ..kind = 'test'
+    ..protected = false
     ..label = 'Test alarm'
     ..enabled = true
     ..date = null
@@ -563,7 +570,7 @@ class _AlarmEditorState extends State<AlarmEditor> {
                 onChanged: (v) => change(() => a.snoozeMinutes = v.round()),
               ),
             ],
-            if (a.challenge && a.backup)
+            if (a.needsTask && a.backup)
               const Hint(
                 'The backup stays five minutes after the original alarm.',
               ),
@@ -581,7 +588,7 @@ class _AlarmEditorState extends State<AlarmEditor> {
   Future<void> save() async {
     setState(() => busy = true);
     a.label = label.text.trim();
-    final ok = await attempt(context, () => clock.save(a));
+    final ok = await saveAlarm(context, clock, a);
     if (!mounted) return;
     setState(() => busy = false);
     if (ok) Navigator.pop(context);
@@ -745,6 +752,8 @@ class _AlarmEditorState extends State<AlarmEditor> {
                     subtitle: Text(
                       a.challenge
                           ? 'Tap to configure or rehearse'
+                          : a.protected
+                          ? 'Using the protection task'
                           : 'Off · dismiss normally',
                     ),
                     trailing: const Icon(Icons.chevron_right),
@@ -763,6 +772,25 @@ class _AlarmEditorState extends State<AlarmEditor> {
                       'Backup at ${clockText(context, next.add(const Duration(minutes: 5)))} if unfinished.',
                     ),
                 ],
+                const SizedBox(height: 12),
+                Group([
+                  ProtectionSwitch(a, () => setState(() {})),
+                  StrongProtection(a, () => setState(() {})),
+                  if (a.protected) FollowUpSwitch(a, () => setState(() {})),
+                  if (a.protected)
+                    ListTile(
+                      leading: const Icon(Icons.timer_outlined),
+                      title: const Text('Protection & escape task'),
+                      subtitle: Text(
+                        '${escapes[a.escape]} · ${a.escapeSeconds} sec',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await editEscape(context, clock, a);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                ]),
                 if (a.repeating && (!apple || a.challenge))
                   TextButton.icon(
                     onPressed: () async {

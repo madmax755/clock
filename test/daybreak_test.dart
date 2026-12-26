@@ -17,6 +17,7 @@ void main() {
   late Map<String, Json> rules;
   late List<Json> active;
   Json? backup;
+  String? openedSettings;
   String admin = 'absent';
   final adminCalls = <bool>[];
   bool recovered = false;
@@ -28,6 +29,7 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
     rules = {};
     backup = null;
+    openedSettings = null;
     admin = 'absent';
     adminCalls.clear();
     recovered = false;
@@ -53,6 +55,9 @@ void main() {
                 'active': active,
                 'revisions': rules.map((id, a) => MapEntry(id, a['revision'])),
               };
+            case 'settings':
+              openedSettings = m['kind'];
+              break;
             case 'setAdmin':
               adminCalls.add(m['enabled']);
               if (!m['enabled']) admin = 'off';
@@ -317,14 +322,19 @@ void main() {
       await tap(t, setting);
       await tap(t, find.text('Continue to Android'));
       expect(adminCalls, [true]);
+      expect(find.text('Check Force stop'), findsNothing);
       expect(find.textContaining('Device Admin active.'), findsNothing);
       admin = 'on';
       await clock.refresh();
       await t.pumpAndSettle();
       expect(find.textContaining('Device Admin active.'), findsOneWidget);
+      await tap(t, find.text('Check Force stop'));
+      expect(openedSettings, 'app');
+      expect(adminCalls, [true]);
       await tap(t, setting);
       expect(adminCalls, [true, false]);
       expect(clock.status.admin, 'off');
+      expect(find.text('Check Force stop'), findsNothing);
       await t.pumpWidget(const SizedBox());
     },
   );

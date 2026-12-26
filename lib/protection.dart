@@ -121,13 +121,13 @@ class _AdminSettingState extends State<AdminSetting> {
       if (enable) {
         final proceed = await panel<bool>(
           context,
-          'Protect against uninstall?',
+          'Activate Device Admin?',
           Builder(
             builder: (c) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Android will ask to activate Daybreak as a device administrator. You’ll need to deactivate it before you can uninstall, even when no alarm is set.',
+                  'Android will ask to activate Daybreak as a device administrator. You’ll need to deactivate it before uninstalling. On supported phones, Android also disables Force stop. This applies even between alarms.',
                 ),
                 const Caption('You stay in control'),
                 const Text(
@@ -193,7 +193,7 @@ class _AdminSettingState extends State<AdminSetting> {
       subtitle: Text(
         state == 'on'
             ? 'Device Admin active. Turn off here or in Android’s Device admin apps before uninstalling.'
-            : 'Optional Device Admin access adds a deactivation step before removal.',
+            : 'Require deactivation to uninstall. Android may also disable Force stop.',
       ),
       value: state == 'on',
       onChanged: busy ? null : change,
@@ -279,6 +279,18 @@ class ProtectionSettings extends StatelessWidget {
       children: [
         Group([
           if (clock.status.admin != 'absent') AdminSetting(clock),
+          if (clock.status.admin == 'on')
+            ListTile(
+              leading: const Icon(Icons.phonelink_lock),
+              title: const Text('Check Force stop'),
+              subtitle: const Text(
+                'In App info, check whether Force stop is grayed out. If it’s available, set a separate Clock backup.',
+              ),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 19),
+              onTap: () => attempt(context, () async {
+                await channel.invokeMethod<void>('settings', {'kind': 'app'});
+              }),
+            ),
           SwitchListTile(
             secondary: const Icon(Icons.shield_outlined),
             title: const Text('Protect new alarms & naps'),

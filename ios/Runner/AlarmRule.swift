@@ -153,10 +153,13 @@ struct AlarmEntry: Codable {
   var tokens: Set<UUID> { Set([primary, backup?.token, snooze?.token].compactMap { $0 }) }
 
   mutating func beginChallenge() {
-    session?.opened = true
-    if session?.quietUntil == nil && rule.quietSeconds > 0 {
-      session?.quietUntil = .now.addingTimeInterval(TimeInterval(rule.quietSeconds))
+    guard var current = session else { return }
+    current.opened = true
+    let seconds = rule.quietSeconds
+    if current.quietUntil == nil && seconds > 0 {
+      current.quietUntil = Date.now.addingTimeInterval(TimeInterval(seconds))
     }
+    session = current
   }
 
   mutating func activate(_ token: UUID, now: Date = .now) {

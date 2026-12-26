@@ -3,15 +3,17 @@
 </p>
 <h1 align="center">Daybreak</h1>
 <p align="center">
-  A Flutter alarm clock for iPhone and Android.<br>
+  A free, local-first Flutter alarm clock for iPhone and Android.<br>
   Sleep in on Saturday. Scan the bathroom tag on Monday.
 </p>
 
 <p align="center">
   <a href="https://github.com/madmax755/clock/actions/workflows/tests.yml"><img src="https://github.com/madmax755/clock/actions/workflows/tests.yml/badge.svg?branch=main" alt="Mobile CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
 <p align="center">
+  <a href="https://daybreak.maxkendall.com"><strong>Daybreak website</strong></a> ·
   <a href="#try-it"><strong>Try it</strong></a> ·
   <a href="docs/PLAN.md"><strong>Product plan</strong></a> ·
   <a href="docs/BUILD.md"><strong>Build and release</strong></a>
@@ -20,16 +22,16 @@
 <p align="center">
   <img src="docs/screens/alarms.png" width="31%" alt="Daybreak showing the next alarm above a mountain sunrise">
   &nbsp;
-  <img src="docs/screens/challenge.png" width="31%" alt="A mental math challenge with a 30-second quiet period">
+  <img src="docs/screens/challenge.png" width="31%" alt="Wake-up challenge settings with mental math and a 30-second quiet period">
   &nbsp;
   <img src="docs/screens/ringing.png" width="31%" alt="An active alarm with Start task, Snooze and Emergency escape">
 </p>
 
-**Device beta** · These are Flutter screens with sample alarms. Locked-phone delivery, camera and NFC still need real-device testing. Keep a second alarm for important mornings while testing.
+**Device beta** · These are Flutter screens with sample alarms. Locked-phone delivery, camera and NFC still need real-device testing. Do not rely on the beta as your only alarm.
 
 ## Try it
 
-1. Open the latest successful [Tests workflow](https://github.com/madmax755/clock/actions/workflows/tests.yml) on GitHub and download **daybreak-direct-arm64-debug-signed** for an ARM64 Android phone with the optional Device Admin switch. The **daybreak-debug** artifact works on more architectures and omits that switch. Unzip it to get the APK. For iPhone, [build with Xcode](docs/BUILD.md).
+1. Get the **v0.1.0 beta APK** for Android 10+ from [GitHub Releases](https://github.com/madmax755/clock/releases). Choose `Daybreak-0.1.0-release.apk`. [Wake-up protection](#wake-up-protection) is newer than v0.1.0. To try it before the next release, download **daybreak-direct-arm64-debug-signed** from the latest successful [Tests workflow](https://github.com/madmax755/clock/actions/workflows/tests.yml). There is no public iPhone download yet. If you have Xcode, see the [iOS build guide](docs/BUILD.md#ios) for testing on iOS 26+.
 2. Tap **+** and tap the large time to change it. Select repeat days or choose a date. Save the alarm and allow native scheduling when prompted.
 3. Choose **Wake-up challenge** to pair a QR code, barcode or NFC sticker. You can also try math, memory or paced taps without any hardware. Set up two steps or allow several targets to complete one step.
 4. Use **Silent rehearsal** to practice. Use **Test** in the editor to schedule a separate alarm in 30 seconds, then lock your phone. Cancel an upcoming test from the alarm list.
@@ -42,7 +44,9 @@
 
 **Lost the sticker?** [Emergency escape](docs/screens/escape.png) offers code entry, timed holds, mental math or paced taps. Choose 15, 30 or 60 seconds of minimum effort. Mistakes only repeat the current step. Immediate silence remains separate from completion.
 
-**Local matching.** Daybreak uses a keyed fingerprint to match scans. It does not store the raw scans or camera images, or open scanned links. Pairing a new blank sticker requires explicit consent. No account is required.
+**Local matching.** Daybreak uses a keyed fingerprint to match scans. It does not store the raw scans or camera images, or open scanned links. Pairing a new blank sticker requires explicit consent.
+
+**Privacy.** Daybreak has no accounts or app backend. Max Kendall does not collect data from use of the app. On Android, `mobile_scanner` bundles Google ML Kit, which processes scans on-device and sends usage and diagnostic metrics to Google. ML Kit’s Google Data Transport dependencies add `INTERNET` and `ACCESS_NETWORK_STATE` to the Android release. See the [privacy policy](https://daybreak.maxkendall.com/privacy) and [Google’s ML Kit privacy terms](https://developers.google.com/ml-kit/terms).
 
 ## Wake-up protection
 
@@ -71,4 +75,8 @@ flutter run
 
 [Report a problem](https://github.com/madmax755/clock/issues/new) with device model, OS, alarm type, expected time and what happened. Leave personal QR codes and tag contents out of reports.
 
-The [original design studies](docs/mockups.html) are interactive HTML with sample data. DM Sans and Space Grotesk are distributed under the SIL Open Font License 1.1. See the [app font license](assets/fonts/OFL.txt) and embedded notices in the studies.
+The [original design studies](docs/mockups.html) are interactive HTML with sample data.
+
+## License
+
+Daybreak is licensed under the [MIT License](LICENSE). The helper scripts in `tool/` remain under the [GNU General Public License, version 3 (GPL-3.0)](tool/LICENSE). DM Sans and Space Grotesk remain under the SIL Open Font License 1.1. See the [app font license](assets/fonts/OFL.txt), [website font notices](site/assets/fonts/) and the notices embedded in the design studies.

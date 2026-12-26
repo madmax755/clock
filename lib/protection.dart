@@ -102,6 +102,103 @@ class ProtectionSwitch extends StatelessWidget {
   );
 }
 
+class _AdminSetup extends StatefulWidget {
+  const _AdminSetup(this.clock);
+  final Clock clock;
+
+  @override
+  State<_AdminSetup> createState() => _AdminSetupState();
+}
+
+class _AdminSetupState extends State<_AdminSetup> {
+  bool waiting = false;
+  String? feedback;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.clock.addListener(checkActivation);
+  }
+
+  @override
+  void dispose() {
+    widget.clock.removeListener(checkActivation);
+    super.dispose();
+  }
+
+  void checkActivation() {
+    if (widget.clock.status.admin == 'on' &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context);
+    }
+  }
+
+  Future<void> requestActivation() async {
+    if (waiting) return;
+    setState(() => waiting = true);
+    try {
+      await channel.invokeMethod<void>('setAdmin', {'enabled': true});
+      if (!mounted) return;
+      await widget.clock.refresh();
+      if (widget.clock.status.admin != 'on') {
+        feedback = 'Device Admin is still off.';
+      }
+    } on Exception {
+      feedback = 'Android couldn’t open the activation screen.';
+    } finally {
+      if (mounted) setState(() => waiting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (feedback == null) ...[
+        const Text(
+          'Android will ask to activate Daybreak as a device administrator. You’ll need to deactivate it before uninstalling. On supported phones, Android also disables Force stop. This applies even between alarms.',
+        ),
+        const Caption('You stay in control'),
+        const Text(
+          'Turn this switch off anytime, or search Android Settings for “Device admin apps” and deactivate Daybreak. No challenge is required.',
+        ),
+        const Hint(
+          'Daybreak requests no wipe, screen lock or password policies. Device Admin cannot guarantee alarm delivery after a force stop.',
+        ),
+      ] else ...[
+        Text(feedback!, style: Theme.of(context).textTheme.titleMedium),
+        const Hint(
+          'If no prompt appeared, search Android Settings for “Device admin apps”. Select Daybreak and review the activation request. If Android restricts access, you can leave protection off.',
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          icon: const Icon(Icons.open_in_new),
+          label: const Text('Open security settings'),
+          onPressed: () => attempt(
+            context,
+            () => channel.invokeMethod<void>('settings', {'kind': 'security'}),
+          ),
+        ),
+      ],
+      const SizedBox(height: 14),
+      FilledButton.tonal(
+        onPressed: waiting ? null : requestActivation,
+        child: Text(
+          waiting
+              ? 'Waiting for Android…'
+              : feedback == null
+              ? 'Continue to Android'
+              : 'Try again',
+        ),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Keep off'),
+      ),
+    ],
+  );
+}
+
 class AdminSetting extends StatefulWidget {
   const AdminSetting(this.clock, {super.key});
   final Clock clock;
@@ -119,57 +216,30 @@ class _AdminSettingState extends State<AdminSetting> {
     setState(() => busy = true);
     try {
       if (enable) {
-        final proceed = await panel<bool>(
+        await panel<void>(
           context,
           'Activate Device Admin?',
-          Builder(
-            builder: (c) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Android will ask to activate Daybreak as a device administrator. You’ll need to deactivate it before uninstalling. On supported phones, Android also disables Force stop. This applies even between alarms.',
-                ),
-                const Caption('You stay in control'),
-                const Text(
-                  'Turn this switch off anytime, or search Android Settings for “Device admin apps” and deactivate Daybreak. No challenge is required.',
-                ),
-                const Hint(
-                  'Daybreak requests no wipe, screen lock or password policies. Device Admin cannot guarantee alarm delivery after a force stop.',
-                ),
-                const SizedBox(height: 18),
-                FilledButton(
-                  onPressed: () => Navigator.pop(c, true),
-                  child: const Text('Continue to Android'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(c, false),
-                  child: const Text('Keep off'),
-                ),
-              ],
-            ),
-          ),
+          _AdminSetup(clock),
         );
-        if (proceed != true || !mounted) return;
+        return;
       }
       await attempt(context, () async {
-        await channel.invokeMethod<void>('setAdmin', {'enabled': enable});
-        // Activation returns through onResume. Removal completes asynchronously.
+        await channel.invokeMethod<void>('setAdmin', {'enabled': false});
         await clock.refresh();
-        if (!enable) {
-          for (
-            var retry = 0;
-            mounted && clock.status.admin == 'on' && retry < 6;
-            retry++
-          ) {
-            await Future<void>.delayed(const Duration(milliseconds: 300));
-            if (mounted) await clock.refresh();
-          }
-          if (mounted && clock.status.admin == 'on') {
-            message(
-              context,
-              'Still active. Check Device admin apps in Android Settings.',
-            );
-          }
+        // Android completes removal asynchronously.
+        for (
+          var retry = 0;
+          mounted && clock.status.admin == 'on' && retry < 6;
+          retry++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          if (mounted) await clock.refresh();
+        }
+        if (mounted && clock.status.admin == 'on') {
+          message(
+            context,
+            'Still active. Check Device admin apps in Android Settings.',
+          );
         }
       });
     } finally {

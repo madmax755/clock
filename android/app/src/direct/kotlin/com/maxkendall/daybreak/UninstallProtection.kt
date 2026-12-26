@@ -22,16 +22,17 @@ internal class UninstallProtection(private val activity: Activity) {
         return if (manager.isAdminActive(component)) "on" else "off"
     }
 
-    fun setEnabled(enabled: Boolean) {
+    fun setEnabled(enabled: Boolean): Intent? {
         val state = status()
         check(state != "unavailable") { "This phone does not support Device Admin." }
         if (enabled && state == "off") {
-            activity.startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+            return Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
                 putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, component)
                 putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, activity.getString(R.string.admin_description))
-            })
+            }
         } else if (!enabled && state == "on") {
             checkNotNull(manager).removeActiveAdmin(component)
         }
+        return null
     }
 }

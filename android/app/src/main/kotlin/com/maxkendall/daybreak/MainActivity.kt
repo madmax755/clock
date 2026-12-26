@@ -17,6 +17,8 @@ class MainActivity : FlutterActivity() {
     private val store by lazy { AlarmStore(this) }
     private val protection by lazy { UninstallProtection(this) }
     private val preview by lazy { AlarmAudio(this) }
+    private val adminRequest = 503
+    private var pendingAdmin: MethodChannel.Result? = null
     private var pendingPermission: MethodChannel.Result? = null
     private lateinit var channel: MethodChannel
     private val changed = {
@@ -35,7 +37,20 @@ class MainActivity : FlutterActivity() {
                     "status" -> return@setMethodCallHandler result.success(
                         store.status() + ("admin" to runCatching { protection.status() }.getOrDefault("unavailable")),
                     )
-                    "setAdmin" -> protection.setEnabled(requireNotNull(call.argument<Boolean>("enabled")))
+                    "setAdmin" -> {
+                        val intent = protection.setEnabled(requireNotNull(call.argument<Boolean>("enabled")))
+                        if (intent != null) {
+                            check(pendingAdmin == null) { "Device Admin setup is already open." }
+                            pendingAdmin = result
+                            try {
+                                startActivityForResult(intent, adminRequest)
+                            } catch (e: Exception) {
+                                pendingAdmin = null
+                                throw e
+                            }
+                            return@setMethodCallHandler
+                        }
+                    }
                     "clockBackup" -> clockBackup(
                         requireNotNull(call.argument<Int>("hour")),
                         requireNotNull(call.argument<Int>("minute")),
@@ -61,6 +76,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    @Deprecated("FlutterActivity uses the platform activity result callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != adminRequest || pendingAdmin == null) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        // Flutter refreshes isAdminActive after the system screen returns.
+        val reply = pendingAdmin
+        pendingAdmin = null
+        reply?.success(null)
+    }
+
     override fun onResume() {
         super.onResume()
         if (::channel.isInitialized) changed()
@@ -74,6 +101,8 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         if (AlarmStore.flutterListener === changed) AlarmStore.flutterListener = null
         channel.setMethodCallHandler(null)
+        pendingAdmin?.success(null)
+        pendingAdmin = null
         pendingPermission?.success(false)
         pendingPermission = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -142,6 +171,7 @@ class MainActivity : FlutterActivity() {
                 Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, uri)
             kind == "notifications" || kind == "fullScreen" ->
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            kind == "security" -> Intent(Settings.ACTION_SECURITY_SETTINGS)
             kind == "sound" -> Intent(Settings.ACTION_SOUND_SETTINGS)
             else -> app
         }

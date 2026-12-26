@@ -60,6 +60,7 @@ void main() {
               break;
             case 'setAdmin':
               adminCalls.add(m['enabled']);
+              if (fail) throw PlatformException(code: 'no_activity');
               if (!m['enabled']) admin = 'off';
               break;
             case 'clockBackup':
@@ -322,11 +323,15 @@ void main() {
       await tap(t, setting);
       await tap(t, find.text('Continue to Android'));
       expect(adminCalls, [true]);
+      expect(find.text('Device Admin is still off.'), findsOneWidget);
+      await tap(t, find.text('Open security settings'));
+      expect(openedSettings, 'security');
       expect(find.text('Check Force stop'), findsNothing);
       expect(find.textContaining('Device Admin active.'), findsNothing);
       admin = 'on';
       await clock.refresh();
       await t.pumpAndSettle();
+      expect(find.text('Open security settings'), findsNothing);
       expect(find.textContaining('Device Admin active.'), findsOneWidget);
       await tap(t, find.text('Check Force stop'));
       expect(openedSettings, 'app');
@@ -338,6 +343,32 @@ void main() {
       await t.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('missing activation screen offers a retry without losing setup', (
+    t,
+  ) async {
+    await setupClock();
+    admin = 'off';
+    await clock.refresh();
+    await show(t);
+    await tap(t, find.byTooltip('Alarm settings'));
+    await tap(t, find.text('Uninstall protection'));
+    fail = true;
+    await tap(t, find.text('Continue to Android'));
+    expect(
+      find.text('Android couldn’t open the activation screen.'),
+      findsOneWidget,
+    );
+    expect(find.text('Open security settings'), findsOneWidget);
+    fail = false;
+    await tap(t, find.text('Try again'));
+    expect(adminCalls, [true, true]);
+    expect(find.text('Device Admin is still off.'), findsOneWidget);
+    await tap(t, find.text('Keep off'));
+    expect(find.text('Try again'), findsNothing);
+    expect(clock.status.admin, 'off');
+    await t.pumpWidget(const SizedBox());
+  });
 
   testWidgets('protected nap gets a native follow-up and a guarded extension', (
     t,

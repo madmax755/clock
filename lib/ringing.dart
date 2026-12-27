@@ -173,7 +173,8 @@ class _RingingState extends State<Ringing> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final until = event.quietUntil?.difference(now).inSeconds ?? 0;
+    final until =
+        ((event.quietUntil?.difference(now).inMilliseconds ?? 0) / 1000).ceil();
     final challenge = steps.isNotEmpty;
     final timed = !challenge && rule.protected;
     final task = challenge ? steps[step].first : '';
@@ -246,11 +247,16 @@ class _RingingState extends State<Ringing> {
                           ),
                           if ((challenge || timed) &&
                               !widget.practice &&
-                              !event.silent)
+                              !event.silent &&
+                              !event.muteUsed &&
+                              until <= 0 &&
+                              rule.muteSeconds > 0)
                             TextButton.icon(
                               onPressed: busy ? null : silence,
                               icon: const Icon(Icons.volume_off_rounded),
-                              label: const Text('Silence'),
+                              label: Text(
+                                'Mute ${rule.muteSeconds < 60 ? "30s" : "${rule.muteSeconds ~/ 60} min"}',
+                              ),
                             ),
                         ],
                       ),

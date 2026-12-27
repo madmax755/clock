@@ -94,7 +94,7 @@ Future<void> editEscape(BuildContext context, Clock clock, Alarm a) async {
                 change(() => draft.escapeSeconds = s.first),
           ),
           const Hint(
-            'Works offline without a camera or tag. Mistakes only repeat the current step. You can silence the sound immediately in an emergency.',
+            'Works offline without a camera or tag. Mistakes only repeat the current step. A timed mute pauses sound without completing the alarm.',
           ),
           TextButton(
             onPressed: () => rehearse(c, clock, draft, escape: true),
@@ -111,6 +111,93 @@ Future<void> editEscape(BuildContext context, Clock clock, Alarm a) async {
         ],
       ),
     ),
+  );
+}
+
+class RingControls extends StatelessWidget {
+  const RingControls(this.rule, this.changed, {super.key});
+  final Alarm rule;
+  final VoidCallback changed;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      if (!apple) ...[
+        ListTile(
+          title: Text('Alarm volume · ${rule.volume}%'),
+          subtitle: const Text(
+            'Fixed while ringing. Android’s previous alarm volume returns afterward.',
+          ),
+        ),
+        Slider(
+          semanticFormatterCallback: (v) => '${v.round()} percent',
+          min: 10,
+          max: 100,
+          divisions: 18,
+          value: rule.volume.toDouble(),
+          onChanged: (v) {
+            rule.volume = v.round();
+            if (rule.fadeStart > rule.volume) rule.fadeStart = rule.volume;
+            changed();
+          },
+        ),
+        SwitchListTile(
+          title: const Text('Gradual volume'),
+          subtitle: rule.fade
+              ? Text('Start at ${rule.fadeStart}% · rise over 30 sec')
+              : null,
+          value: rule.fade,
+          onChanged: (v) {
+            rule.fade = v;
+            changed();
+          },
+        ),
+        if (rule.fade && rule.volume > 10)
+          Slider(
+            semanticFormatterCallback: (v) => '${v.round()} percent',
+            min: 10,
+            max: rule.volume.toDouble(),
+            divisions: (rule.volume - 10) ~/ 5,
+            value: rule.fadeStart.toDouble(),
+            onChanged: (v) {
+              rule.fadeStart = v.round();
+              changed();
+            },
+          ),
+      ],
+      ListTile(
+        title: const Text('One-time mute'),
+        subtitle: Text(
+          apple
+              ? 'During a challenge, sound resumes while Daybreak is open.'
+              : 'Once per challenge, including snoozes and backup rings.',
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
+        child: SegmentedButton<int>(
+          segments: [
+            for (final n in [0, 30, 60, 120])
+              ButtonSegment(
+                value: n,
+                label: Text(
+                  n == 0
+                      ? 'Off'
+                      : n == 30
+                      ? '30s'
+                      : '${n ~/ 60}m',
+                ),
+              ),
+          ],
+          selected: {rule.muteSeconds},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) {
+            rule.muteSeconds = s.first;
+            changed();
+          },
+        ),
+      ),
+    ],
   );
 }
 
@@ -516,12 +603,8 @@ class _AlarmEditorState extends State<AlarmEditor> {
                         }
                       },
                     ),
-                  SwitchListTile(
-                    title: const Text('Gradual volume'),
-                    value: a.fade,
-                    onChanged: (v) => change(() => a.fade = v),
-                  ),
                 ],
+                RingControls(a, () => change(() {})),
               ]),
               TextButton(
                 onPressed: () => Navigator.pop(c),
@@ -710,7 +793,11 @@ class _AlarmEditorState extends State<AlarmEditor> {
                   ListTile(
                     leading: const Icon(Icons.music_note_outlined),
                     title: const Text('Sound'),
-                    subtitle: Text(a.soundLabel),
+                    subtitle: Text(
+                      apple
+                          ? a.soundLabel
+                          : '${a.soundLabel} · ${a.fade ? "${a.fadeStart}–" : ""}${a.volume}%',
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: sound,
                   ),

@@ -82,7 +82,10 @@ void main() {
               rules.remove(m['id']);
               break;
             case 'silence':
-              active.first['silent'] = true;
+              active.first['muteUsed'] = true;
+              active.first['quietUntil'] = DateTime.now()
+                  .add(const Duration(minutes: 1))
+                  .millisecondsSinceEpoch;
               break;
             case 'finish':
               if (fail) {
@@ -245,7 +248,45 @@ void main() {
   );
 
   testWidgets(
-    'protected ringing keeps emergency silence and requires timed dismissal',
+    'sound editor saves the ramp and mute duration to native alarms',
+    (t) async {
+      await setupClock();
+      await show(t);
+      await tap(t, find.byTooltip('Add alarm'));
+      await tap(t, find.text('Sound'));
+      await tap(t, find.text('Gradual volume'));
+      await tap(t, find.text('2m'));
+      await tap(t, find.text('Done').last);
+      await tap(t, find.text('Save alarm'));
+      final rule = rules.values.single;
+      expect(rule['volume'], 70);
+      expect(rule['fadeStart'], 20);
+      expect(rule['fade'], true);
+      expect(rule['muteSeconds'], 120);
+      expect(clock.alarms.single.copy().muteSeconds, 120);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('mute stays spent after expiry and reopening the firing', (
+    t,
+  ) async {
+    await setupClock();
+    final a = Alarm()..protected = true;
+    await clock.save(a);
+    active = [
+      {'id': a.id, 'occurrence': 'wake', 'muteUsed': true, 'quietUntil': 1},
+    ];
+    await clock.refresh();
+    await show(t);
+    expect(find.textContaining('Mute '), findsNothing);
+    expect(find.textContaining('Sound resumes'), findsNothing);
+    expect(find.text('Start protection task'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'protected ringing has one timed mute and requires timed dismissal',
     (t) async {
       await setupClock();
       final a = Alarm()
@@ -260,8 +301,10 @@ void main() {
       await show(t);
       expect(find.text('Dismiss'), findsNothing);
       await tap(t, find.text('Start protection task'));
-      await tap(t, find.text('Silence'));
-      expect(active.single['silent'], true);
+      await tap(t, find.text('Mute 1 min'));
+      expect(active.single['muteUsed'], true);
+      expect(find.text('Mute 1 min'), findsNothing);
+      expect(find.textContaining('Sound resumes in'), findsOneWidget);
       await finishTaps(t);
       expect(active, isEmpty);
       await t.pumpWidget(const SizedBox());
@@ -540,8 +583,10 @@ void main() {
     await clock.refresh();
     await show(t);
     await tap(t, find.text('Emergency escape'));
-    await tap(t, find.text('Silence'));
-    expect(active.single['silent'], true);
+    await tap(t, find.text('Mute 1 min'));
+    expect(active.single['muteUsed'], true);
+    expect(find.text('Mute 1 min'), findsNothing);
+    expect(find.textContaining('Sound resumes in'), findsOneWidget);
     fail = true;
     for (var i = 0; i < 5; i++) {
       final code = t

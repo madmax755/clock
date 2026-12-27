@@ -69,7 +69,7 @@ Set an app default and allow a per-alarm override. Show the choice before arming
 
 Offer 15, 30 and 60 seconds of minimum effort. Adjust the number of stages accordingly, enforce the minimum with a monotonic clock, and retry only the current step on a mistake. Preserve progress through interruptions. No hardware, account, network or payment is needed. Start with 30 seconds of copy codes unless the user chooses otherwise.
 
-Keep escape visible from every challenge, including after a denied permission or failed scan. Provide immediate app-controlled silence for urgent situations. Silencing and completing are separate events. Completing escape cancels this occurrence and its backup, records “Escaped” locally and leaves future repeats intact. Returning to the original challenge preserves escape progress for this firing. A failed backup cancellation needs a visible warning and retry.
+Keep escape visible from every challenge, including after a denied permission or failed scan. Offer a configurable one-time pause with a visible countdown and automatic sound resumption. Silencing and completing are separate events. Completing escape cancels this occurrence and its backup, records “Escaped” locally and leaves future repeats intact. Returning to the original challenge preserves escape progress for this firing. A failed backup cancellation needs a visible warning and retry.
 
 ### Three additions worth building early
 

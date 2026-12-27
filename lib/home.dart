@@ -378,6 +378,11 @@ class _AlarmListState extends State<AlarmList> {
                   if (c.mounted) change(() {});
                 },
               ),
+              ExpansionTile(
+                title: const Text('Volume & mute'),
+                leading: const Icon(Icons.volume_up_outlined),
+                children: [RingControls(draft, () => change(() {}))],
+              ),
               ProtectionSwitch(draft, () => change(() {})),
               StrongProtection(draft, () => change(() {})),
               if (draft.protected) FollowUpSwitch(draft, () => change(() {})),

@@ -280,12 +280,12 @@ final class AlarmStore {
         case "snooze":
           try await snooze(entry)
         case "quiet", "silence":
-          try stopAlert(session.source)
           if method == "quiet" {
             entry.beginChallenge()
-          } else {
-            entry.session?.silent = true
+          } else if !entry.muteOnce() {
+            return nil
           }
+          try stopAlert(session.source)
           entries[id] = entry
           try persist()
         default:
@@ -337,7 +337,7 @@ final class AlarmStore {
       if let session = entry.session, session.active {
         var details: [String: Any] = [
           "id": id, "occurrence": session.occurrence, "snoozes": session.snoozes,
-          "silent": session.silent, "travel": session.travel, "backup": session.backup,
+          "silent": session.silent, "muteUsed": session.muteUsed ?? false, "travel": session.travel, "backup": session.backup,
         ]
         if let quiet = session.quietUntil {
           details["quietUntil"] = Int64(quiet.timeIntervalSince1970 * 1000)

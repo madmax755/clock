@@ -40,9 +40,13 @@
 
 **Everyday alarms.** Set snooze length and limits, preview sounds, duplicate a routine or start a quick nap. Naps can be extended. On Android, pick a device tone, vibration pattern and gradual volume. Use the alarm menu to skip or move only the next repeat on Android. Both platforms support swapping the next challenge for math while traveling.
 
+**Ring volume.** In **Sound**, Android alarms default to 70% of the alarm stream. Choose a fixed level or a starting level for a 30-second rise. Daybreak ignores volume buttons on its ringing screens, maintains the alarm stream during playback and restores the previous level afterward. Device audio policies still apply. iPhone controls AlarmKit volume.
+
+**One-time mute.** Choose Off, 30 seconds, one minute (default) or two minutes in **Sound**. Quick naps have the same controls under **Volume & mute**. A mute pauses the challenge alarm once, including across snoozes and backups. The backup still rings at its scheduled time. On iPhone, timed playback resumes while Daybreak is open.
+
 **A quiet walk.** Keep ringing or take 30 or 60 quiet seconds while getting to a target. An optional backup rings once at the five-minute mark if unfinished. Snoozing never pushes that deadline back.
 
-**Lost the sticker?** [Emergency escape](docs/screens/escape.png) offers code entry, timed holds, mental math or paced taps. Choose 15, 30 or 60 seconds of minimum effort. Mistakes only repeat the current step. Immediate silence remains separate from completion.
+**Lost the sticker?** [Emergency escape](docs/screens/escape.png) offers code entry, timed holds, mental math or paced taps. Choose 15, 30 or 60 seconds of minimum effort. Mistakes only repeat the current step. Muting never completes a challenge.
 
 **Local matching.** Daybreak uses a keyed fingerprint to match scans. It does not store the raw scans or camera images, or open scanned links. Pairing a new blank sticker requires explicit consent.
 
@@ -50,7 +54,7 @@
 
 ## Wake-up protection
 
-- **Protect alarm** requires the saved task before editing, postponing, skipping, disabling or deleting an enabled alarm or nap. Pick a wake-up challenge or use the timed task for dismissal too. You can always silence the sound in an emergency.
+- **Protect alarm** requires the saved task before editing, postponing, skipping, disabling or deleting an enabled alarm or nap. Pick a wake-up challenge or use the timed task for dismissal too. Emergency escape remains available.
 - **Use strong protection** turns on protection, removes snoozes and quiet time, sets the escape task to 60 seconds and adds one follow-up after five minutes if unfinished. Save the alarm to apply it. Change individual settings before saving if needed.
 - **Uninstall protection** is optional in the direct-download Android release APK. In **Settings → Wake-up protection**, review the explanation and approve Android’s Device Admin prompt. [Android requires deactivation before removal](https://developer.android.com/work/device-admin). This applies to the whole app even between alarms. On supported phones, Android also disables Force stop. Tap **Check Force stop** to see whether the button is grayed out in App info. Turn off the switch or deactivate Daybreak in Android’s **Device admin apps** at any time. No task is required. Daybreak requests no device security policies. The standard build and Play bundle omit the receiver. On iPhone, Settings includes a guide to Apple’s device-wide Screen Time deletion restriction.
 - **Separate Clock backup** opens a compatible Android clock app with a proposed time and optional repeat days. Confirm the alarm there. The label is always “Daybreak backup”. On iPhone, enter the suggested time in Clock yourself. This independent alarm can still ring after Daybreak is stopped or uninstalled. It also rings after a successful challenge, so manage it separately. A weekly copy ignores one-time changes.

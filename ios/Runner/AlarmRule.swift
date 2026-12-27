@@ -24,6 +24,7 @@ struct AlarmRule: Codable {
   let travel: Bool
   let challenge: Bool
   let quietSeconds: Int
+  var muteSeconds: Int? = nil
   let backup: Bool
   let snoozeMinutes: Int
   let snoozeLimit: Int
@@ -137,6 +138,7 @@ struct WakeSession: Codable {
   var snoozes = 0
   var active = true
   var silent = false
+  var muteUsed: Bool? = nil
   var opened = false
   var quietUntil: Date?
   var travel: Bool
@@ -151,6 +153,18 @@ struct AlarmEntry: Codable {
   var session: WakeSession?
 
   var tokens: Set<UUID> { Set([primary, backup?.token, snooze?.token].compactMap { $0 }) }
+
+  mutating func muteOnce(now: Date = .now) -> Bool {
+    let seconds = min(rule.muteSeconds ?? 60, 120)
+    guard rule.challenge, seconds > 0, var current = session, current.active,
+          !current.silent, current.muteUsed != true,
+          (current.quietUntil ?? .distantPast) <= now else { return false }
+    current.opened = true
+    current.muteUsed = true
+    current.quietUntil = now.addingTimeInterval(TimeInterval(seconds))
+    session = current
+    return true
+  }
 
   mutating func beginChallenge() {
     guard var current = session else { return }
@@ -176,6 +190,7 @@ struct AlarmEntry: Codable {
                             backup: isBackup)
     }
     if session?.source != token {
+      if let end = session?.quietUntil, end > now { session?.quietUntil = now }
       session?.silent = false
       session?.opened = false
     }

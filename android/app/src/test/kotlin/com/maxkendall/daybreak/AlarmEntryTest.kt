@@ -30,9 +30,9 @@ class AlarmEntryTest {
         assertNotEquals(primary.token, backup.token)
         assertEquals(primary.occurrence, backup.occurrence)
         assertEquals(primary.at + 5 * MINUTE, backup.at)
-        val active = primary.ring(null).quiet().silence()
+        val active = primary.ring(null).mute()
         val again = backup.ring(active)
-        assertFalse(again.silent)
+        assertTrue(again.muteUsed)
         assertFalse(again.canSnooze)
         assertTrue(again.isBackup)
         assertEquals(active.occurrence, again.occurrence)
@@ -58,6 +58,29 @@ class AlarmEntryTest {
         assertEquals(0L, next.exception)
         assertEquals(false, next.state()["travel"])
         assertNotEquals(primary.occurrence, next.occurrence)
+    }
+
+    @Test fun muteIsTimedAndCannotBeResetBySnoozingOrReloading() {
+        val (primary, backup) = AlarmEntry.primary(rule + ("muteSeconds" to 30)).withBackup()
+        val first = primary.ring(null).mute(1000L)
+        assertEquals(31000L, first.quietUntil)
+        val restored = AlarmEntry(JSONObject(first.toString()))
+        assertSame(restored, restored.mute(40000L))
+        assertSame(restored, restored.quiet())
+        assertTrue(restored.snooze(90000L).ring(null).muteUsed)
+        assertTrue(backup.afterSnooze(restored).ring(null).muteUsed)
+        assertFalse(primary.following(primary.at).ring(null).muteUsed)
+        val disabled = AlarmEntry.primary(rule + ("muteSeconds" to 0)).ring(null)
+        assertSame(disabled, disabled.mute())
+    }
+
+    @Test fun fixedAndGradualVolumeUseBoundedSavedLevels() {
+        val entry = AlarmEntry.primary(rule + mapOf("volume" to 80, "fadeStart" to 20))
+        assertEquals(8, alarmIndex(entry.volume, 10))
+        assertEquals(1, alarmIndex(10, 5))
+        assertEquals(0.25f, rampGain(entry.fadeStart, entry.volume, 0), 0.001f)
+        assertEquals(0.625f, rampGain(20, 80, 15000), 0.001f)
+        assertEquals(1f, rampGain(20, 80, 60000), 0.001f)
     }
 
     @Test fun quietDoesNotRestartOnReentry() {

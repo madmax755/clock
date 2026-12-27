@@ -13,6 +13,19 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.view.KeyEvent
+import kotlin.math.roundToInt
+
+internal fun KeyEvent.isAlarmVolumeKey() = keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+    keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+
+internal fun alarmIndex(percent: Int, maximum: Int): Int =
+    (maximum * percent.coerceIn(10, 100) / 100f).roundToInt().coerceAtLeast(1)
+
+internal fun rampGain(start: Int, target: Int, elapsed: Long): Float {
+    val floor = start.toFloat() / target
+    return floor + (1f - floor) * (elapsed / 30_000f).coerceIn(0f, 1f)
+}
 
 internal class AlarmAudio(private val context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -29,9 +42,31 @@ internal class AlarmAudio(private val context: Context) {
         .build()
     private var vibrating = false
 
-    fun play(sound: String, vibrate: Boolean = false, fade: Boolean = false, preview: Boolean = false, pattern: String = "double") {
+    private var savedVolume: Int? = null
+    private var floor = 20
+    private var target = 70
+
+    private fun holdVolume() {
+        val stream = AudioManager.STREAM_ALARM
+        if (audio.isVolumeFixed) return
+        try {
+            val level = alarmIndex(target, audio.getStreamMaxVolume(stream))
+            val current = audio.getStreamVolume(stream)
+            if (savedVolume == null) savedVolume = current
+            if (current != level) audio.setStreamVolume(stream, level, 0)
+        } catch (_: SecurityException) {
+            // System audio policies take precedence. Keep playing at the allowed level.
+            return
+        }
+        handler.postDelayed(::holdVolume, 500)
+    }
+
+    fun play(sound: String, vibrate: Boolean = false, fade: Boolean = false, preview: Boolean = false, pattern: String = "double", volume: Int = 70, fadeStart: Int = 20) {
         stop()
         if (sound == "stop") return
+        target = volume
+        floor = fadeStart
+        if (!preview) holdVolume()
         audio.requestAudioFocus(focus)
         if (vibrate) vibrate(pattern)
         prepare(sound, fade, preview)
@@ -76,7 +111,7 @@ internal class AlarmAudio(private val context: Context) {
                 val start = SystemClock.elapsedRealtime()
                 fun ramp() {
                     if (player !== next) return
-                    val volume = (0.12f + (SystemClock.elapsedRealtime() - start) / 30_000f).coerceAtMost(1f)
+                    val volume = rampGain(floor, target, SystemClock.elapsedRealtime() - start)
                     next.setVolume(volume, volume)
                     if (volume < 1f) handler.postDelayed(::ramp, 250)
                 }
@@ -98,6 +133,10 @@ internal class AlarmAudio(private val context: Context) {
         handler.removeCallbacksAndMessages(null)
         player?.release()
         player = null
+        savedVolume?.let { previous ->
+            runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, previous, 0) }
+        }
+        savedVolume = null
         if (vibrating) vibrator.cancel()
         vibrating = false
         audio.abandonAudioFocusRequest(focus)

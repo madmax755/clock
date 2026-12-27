@@ -38,18 +38,18 @@ class RingService : Service() {
             return
         }
         val now = System.currentTimeMillis()
-        val ringing = queue.firstOrNull { !it.silent && it.quietUntil <= now }
+        val ringing = queue.firstOrNull { it.quietUntil <= now }
         val notice = ringing ?: first
         startForeground(1, notification(notice, ringing == null))
         showing = notice.token
         if (playing != ringing?.token) {
             if (ringing == null) audio.stop()
-            else audio.play(ringing.sound, ringing.vibrate, ringing.fade, pattern = ringing.pattern)
+            else audio.play(ringing.sound, ringing.vibrate, ringing.fade, pattern = ringing.pattern, volume = ringing.volume, fadeStart = ringing.fadeStart)
             playing = ringing?.token
         }
         clearQuietTimer()
-        queue.filter { !it.silent && it.quietUntil > now }.minOfOrNull { it.quietUntil }?.let { end ->
-            val remaining = (end - now).coerceIn(1L, 60_000L)
+        queue.filter { it.quietUntil > now }.minOfOrNull { it.quietUntil }?.let { end ->
+            val remaining = (end - now).coerceIn(1L, 120_000L)
             quietLock.acquire(remaining + 2000)
             handler.postDelayed({
                 update()
@@ -95,7 +95,7 @@ class RingService : Service() {
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(store.label(entry))
             .setContentText(when {
-                quiet -> "Silenced · Tap to finish"
+                quiet -> "Temporarily muted · Tap to finish"
                 entry.challenge -> "Open your wake-up challenge"
                 else -> "Alarm ringing"
             })

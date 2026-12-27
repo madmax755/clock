@@ -3,6 +3,7 @@ package com.maxkendall.daybreak
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Intent
+import android.view.KeyEvent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -36,6 +37,11 @@ class AlarmActivity : Activity() {
         super.onStart()
         AlarmStore.lockListener = changed
         render()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.isAlarmVolumeKey() && store.active.isNotEmpty()) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStop() {
@@ -123,8 +129,17 @@ class AlarmActivity : Activity() {
         if (current.canSnooze) {
             button("Snooze ${current.snoozeMinutes} min") { action("snooze") }
         }
-        if (current.challenge && !current.silent) {
-            button("Emergency silence") { action("silence") }
+        if (current.quietUntil > System.currentTimeMillis()) {
+            content.addView(android.widget.Chronometer(this).apply {
+                isCountDown = true
+                base = android.os.SystemClock.elapsedRealtime() + current.quietUntil - System.currentTimeMillis()
+                format = "Sound resumes in %s"
+                setTextColor(peach)
+                textSize = 18f
+                start()
+            })
+        } else if (current.challenge && !current.muteUsed && current.muteSeconds > 0) {
+            button("Mute once · ${current.muteSeconds}s") { action("silence") }
         }
         setContentView(ScrollView(this).apply {
             isFillViewport = true

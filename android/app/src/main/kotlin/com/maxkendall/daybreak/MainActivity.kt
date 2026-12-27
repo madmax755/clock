@@ -3,6 +3,7 @@ package com.maxkendall.daybreak
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.view.KeyEvent
 import android.content.pm.PackageManager
 import android.media.RingtoneManager
 import android.net.Uri
@@ -91,6 +92,11 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         if (::channel.isInitialized) changed()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.isAlarmVolumeKey() && store.active.isNotEmpty()) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStop() {

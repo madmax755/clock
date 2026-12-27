@@ -11,6 +11,22 @@ struct RunnerTests {
       snoozeLimit: 1, sound: "dawn", kind: "alarm")
   }
 
+  @Test func timedMuteCannotBeRenewedAfterExpiryOrReload() throws {
+    let now = Date()
+    var alarm = rule(now)
+    alarm.muteSeconds = 30
+    let token = UUID()
+    var entry = AlarmEntry(rule: alarm, primary: token)
+    entry.activate(token, now: now)
+    let muted = entry.muteOnce(now: now)
+    #expect(muted)
+    #expect(entry.session?.quietUntil == now.addingTimeInterval(30))
+    let data = try JSONEncoder().encode(entry)
+    var restored = try JSONDecoder().decode(AlarmEntry.self, from: data)
+    let repeated = restored.muteOnce(now: now.addingTimeInterval(60))
+    #expect(!repeated)
+  }
+
   @Test func weekdaysWrapFromFridayToMonday() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = .gmt

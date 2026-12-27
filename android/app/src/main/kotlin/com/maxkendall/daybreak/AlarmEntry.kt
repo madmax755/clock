@@ -21,7 +21,10 @@ internal class AlarmEntry(private val data: JSONObject) {
     val canSnooze: Boolean get() = !isBackup && snoozes < data.optInt("snoozeLimit")
     val repeat: Boolean get() = data.getJSONArray("days").length() > 0
     val challenge: Boolean get() = data.optBoolean("challenge") || data.optBoolean("travel")
-    val silent: Boolean get() = data.optBoolean("silent")
+    val muteUsed get() = data.optBoolean("muteUsed")
+    val muteSeconds get() = data.optInt("muteSeconds", 60).coerceIn(0, 120)
+    val volume get() = data.optInt("volume", 70).coerceIn(10, 100)
+    val fadeStart get() = data.optInt("fadeStart", 20).coerceIn(10, volume)
     val quietUntil: Long get() = data.optLong("quietUntil")
     val quietSeconds: Int get() = data.optInt("quietSeconds")
     val sound: String get() = data.getString("sound")
@@ -37,7 +40,7 @@ internal class AlarmEntry(private val data: JSONObject) {
 
     fun state() = mapOf(
         "id" to id, "occurrence" to occurrence, "snoozes" to snoozes,
-        "quietUntil" to quietUntil.takeIf { it > 0 }, "silent" to silent,
+        "quietUntil" to quietUntil.takeIf { it > 0 }, "muteUsed" to muteUsed,
         "travel" to data.optBoolean("travel"), "backup" to isBackup,
     )
 
@@ -77,29 +80,40 @@ internal class AlarmEntry(private val data: JSONObject) {
     fun ring(previous: AlarmEntry?) = registration(Role.ACTIVE, System.currentTimeMillis()).copy {
         put("snoozes", previous?.snoozes ?: snoozes)
         put("backupRing", role == Role.BACKUP || isBackup)
-        put("silent", false)
+        remove("silent")
+        if (previous?.muteUsed == true) put("muteUsed", true)
         // An already consumed quiet period must not silence a fresh backup.
         if ((previous?.quietUntil ?: 0) > 0) put("quietUntil", 1L)
     }
 
     fun snooze(time: Long) = registration(Role.SNOOZE, time).copy {
         put("snoozes", snoozes + 1)
-        put("silent", false)
-        remove("quietUntil")
+        remove("silent")
+        if (quietUntil > 0) put("quietUntil", 1L)
     }
 
-    fun updateSnoozes(value: Int) = copy { put("snoozes", value) }
+    fun afterSnooze(active: AlarmEntry) = copy {
+        put("snoozes", active.snoozes + 1)
+        if (active.muteUsed) put("muteUsed", true)
+        if (active.quietUntil > 0) put("quietUntil", 1L)
+    }
     fun quiet() = if (quietUntil != 0L || quietSeconds <= 0) this else copy {
         put("quietUntil", System.currentTimeMillis() + quietSeconds * 1000L)
     }
-    fun silence() = copy { put("silent", true) }
+    fun mute(now: Long = System.currentTimeMillis()): AlarmEntry {
+        if (!challenge || muteUsed || muteSeconds == 0 || quietUntil > now) return this
+        return copy {
+            put("muteUsed", true)
+            put("quietUntil", now + muteSeconds * 1000L)
+        }
+    }
 
     companion object {
         fun primary(rule: Map<*, *>): AlarmEntry {
             val fields = listOf(
                 "revision", "id", "next", "days", "hour", "minute", "overrideAt", "travel",
                 "challenge", "quietSeconds", "backup", "snoozeMinutes", "snoozeLimit",
-                "sound", "vibrate", "vibrationPattern", "fade", "kind",
+                "sound", "vibrate", "vibrationPattern", "fade", "kind", "volume", "fadeStart", "muteSeconds",
             )
             val data = JSONObject(fields.associateWith { rule[it] })
             data.put("occurrence", UUID.randomUUID().toString())

@@ -156,7 +156,7 @@ internal class AlarmStore(private val context: Context) {
                 val now = System.currentTimeMillis()
                 val backup = same.firstOrNull { it.role == Role.BACKUP }
                 val keep = mutableListOf<AlarmEntry>()
-                if (backup != null) keep.add(backup.updateSnoozes(item.snoozes + 1))
+                if (backup != null) keep.add(backup.afterSnooze(item))
                 if (!mergeBackup(now, item.snoozeMinutes, backup?.at)) {
                     val delay = item.snoozeMinutes * MINUTE
                     keep.add(item.snooze(now + delay).timed(SystemClock.elapsedRealtime() + delay))
@@ -165,7 +165,7 @@ internal class AlarmStore(private val context: Context) {
                 replace(same, keep)
             }
             "quiet" -> replace(listOf(item), listOf(item.quiet()))
-            "silence" -> replace(listOf(item), listOf(item.silence()))
+            "silence" -> replace(listOf(item), listOf(item.mute()))
             else -> error("Unknown alarm action")
         }
         refresh()

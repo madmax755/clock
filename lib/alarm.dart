@@ -74,6 +74,7 @@ class Alarm {
       vibrationPattern = 'double';
   String get soundLabel =>
       sounds[sound] ?? (toneName.isEmpty ? 'Device alarm' : toneName);
+  int volume = 70, fadeStart = 20, muteSeconds = 60;
   int snoozeMinutes = 5, snoozeLimit = 1, quietSeconds = 30, escapeSeconds = 30;
   bool protected = false, backup = false, fade = false, vibrate = true;
   List<List<String>> steps = [];
@@ -131,6 +132,9 @@ class Alarm {
     'vibrationPattern': vibrationPattern,
     'vibrate': vibrate,
     'fade': fade,
+    'volume': volume,
+    'fadeStart': fadeStart,
+    'muteSeconds': muteSeconds,
     'snoozeMinutes': snoozeMinutes,
     'snoozeLimit': snoozeLimit,
     'steps': steps,
@@ -157,6 +161,9 @@ class Alarm {
     'vibrationPattern': vibrationPattern,
     'vibrate': vibrate,
     'fade': fade,
+    'volume': volume,
+    'fadeStart': fadeStart,
+    'muteSeconds': muteSeconds,
     'snoozeMinutes': snoozeMinutes,
     'snoozeLimit': snoozeLimit,
     'quietSeconds': quietSeconds,
@@ -184,6 +191,9 @@ class Alarm {
         ..vibrationPattern = m['vibrationPattern'] ?? 'double'
         ..vibrate = m['vibrate']
         ..fade = m['fade']
+        ..volume = m['volume'] ?? 70
+        ..fadeStart = m['fadeStart'] ?? 20
+        ..muteSeconds = m['muteSeconds'] ?? 60
         ..snoozeMinutes = m['snoozeMinutes']
         ..snoozeLimit = m['snoozeLimit']
         ..steps = [for (final row in m['steps']) List<String>.from(row)]
@@ -200,12 +210,13 @@ class Firing {
       occurrence = m['occurrence'],
       snoozes = m['snoozes'] ?? 0,
       quietUntil = timestamp(m['quietUntil']),
+      muteUsed = m['muteUsed'] == true,
       silent = m['silent'] == true,
       travel = m['travel'] == true,
       backup = m['backup'] == true;
   final String id, occurrence;
   final int snoozes;
   final DateTime? quietUntil;
-  final bool silent, travel, backup;
+  final bool muteUsed, silent, travel, backup;
   Json get args => {'id': id, 'occurrence': occurrence};
 }

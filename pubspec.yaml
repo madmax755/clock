@@ -1,7 +1,7 @@
 name: daybreak
 description: A local-first alarm clock for ordinary mornings and heavy sleepers.
 publish_to: none
-version: 0.1.2+3
+version: 0.1.3+4
 environment:
   sdk: ^3.14.0
   flutter: ">=3.50.0"

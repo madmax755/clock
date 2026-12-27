@@ -166,7 +166,14 @@ class RingControls extends StatelessWidget {
           ),
       ],
       ListTile(
-        title: const Text('One-time mute'),
+        title: Text(
+          'One-time mute · ${switch (rule.muteSeconds) {
+            0 => 'Off',
+            30 => '30 seconds',
+            60 => '1 minute',
+            _ => '2 minutes',
+          }}',
+        ),
         subtitle: Text(
           apple
               ? 'During a challenge, sound resumes while Daybreak is open.'

@@ -75,6 +75,14 @@ ThemeData daybreakTheme() {
         fontSize: 14,
       ),
     ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        backgroundColor: Colors.transparent,
+        foregroundColor: ink,
+        selectedBackgroundColor: peach,
+        selectedForegroundColor: navy,
+      ),
+    ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected) ? navy : muted,

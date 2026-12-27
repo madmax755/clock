@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:daybreak/alarm.dart';
 import 'package:daybreak/clock.dart';
+import 'package:daybreak/design.dart' show navy, peach;
 import 'package:daybreak/main.dart';
 import 'package:daybreak/protection.dart';
 import 'package:flutter/services.dart';
@@ -255,7 +256,31 @@ void main() {
       await tap(t, find.byTooltip('Add alarm'));
       await tap(t, find.text('Sound'));
       await tap(t, find.text('Gradual volume'));
-      await tap(t, find.text('2m'));
+      expect(find.text('One-time mute · 1 minute'), findsOneWidget);
+      for (final (label, duration) in [
+        ('Off', 'Off'),
+        ('30s', '30 seconds'),
+        ('1m', '1 minute'),
+        ('2m', '2 minutes'),
+      ]) {
+        await tap(t, find.text(label));
+        expect(find.text('One-time mute · $duration'), findsOneWidget);
+        final segment = find
+            .ancestor(of: find.text(label), matching: find.byType(Material))
+            .first;
+        expect(t.widget<Material>(segment).color, peach);
+        final other = find
+            .ancestor(
+              of: find.text(label == '1m' ? '30s' : '1m'),
+              matching: find.byType(Material),
+            )
+            .first;
+        expect(t.widget<Material>(other).color, isNot(peach));
+        expect(
+          DefaultTextStyle.of(t.element(find.text(label))).style.color,
+          navy,
+        );
+      }
       await tap(t, find.text('Done').last);
       await tap(t, find.text('Save alarm'));
       final rule = rules.values.single;
@@ -264,9 +289,29 @@ void main() {
       expect(rule['fade'], true);
       expect(rule['muteSeconds'], 120);
       expect(clock.alarms.single.copy().muteSeconds, 120);
+      await tap(t, find.byTooltip('Options for Alarm'));
+      await tap(t, find.text('Edit alarm'));
+      await tap(t, find.text('Sound'));
+      expect(find.text('One-time mute · 2 minutes'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('quick nap shows and schedules the selected mute length', (
+    t,
+  ) async {
+    await setupClock();
+    await show(t, width: 320, height: 620);
+    await tap(t, find.text('Quick nap'));
+    await tap(t, find.text('Volume & mute'));
+    await tap(t, find.text('30s'));
+    expect(find.text('One-time mute · 30 seconds'), findsOneWidget);
+    await tap(t, find.text('Volume & mute'));
+    await tap(t, find.text('Protect alarm'));
+    await tap(t, find.textContaining('Nap 20 min'));
+    expect(rules.values.single['muteSeconds'], 30);
+    await t.pumpWidget(const SizedBox());
+  });
 
   testWidgets('mute stays spent after expiry and reopening the firing', (
     t,

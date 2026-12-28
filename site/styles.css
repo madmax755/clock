@@ -819,6 +819,18 @@ details p { padding: 0 1.65rem 1rem 0; color: var(--body); }
   .site-header .nav-download { padding: .65rem .45rem; }
 }
 
+@media (max-width: 375px) {
+  .site-header {
+    width: max(100% - 2.5rem, min(19rem, 100% - 1rem));
+    gap: 1rem;
+  }
+
+  .site-header .brand { flex-shrink: 0; gap: .3rem; font-size: 1.125rem; }
+  .site-header .brand img { width: 1.5rem; }
+  .site-header nav { column-gap: .45rem; font-size: .8rem; }
+  .site-header .nav-download { padding-inline: .35rem; }
+}
+
 @media (max-width: 330px) {
   .hero h1 { font-size: 2.7rem; }
   .guide-list { grid-template-columns: minmax(0, 1fr); }

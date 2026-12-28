@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'library.dart';
+import 'exercises.dart';
 import 'scanner.dart';
 
 /// A single challenge step. The host owns the always-available escape and
@@ -16,8 +18,10 @@ class ChallengeTask extends StatefulWidget {
     required this.task,
     required this.library,
     required this.onComplete,
+    this.difficulty = Difficulty.hard,
     this.alternatives = const [],
   });
+  final Difficulty difficulty;
   final String task;
   final List<String> alternatives;
   final TargetLibrary library;
@@ -34,7 +38,11 @@ class _ChallengeTaskState extends State<ChallengeTask> {
   @override
   Widget build(BuildContext context) {
     if (const ['math', 'memory', 'taps'].contains(widget.task)) {
-      return _Puzzle(method: widget.task, onComplete: widget.onComplete);
+      return _Puzzle(
+        method: widget.task,
+        difficulty: widget.difficulty,
+        onComplete: widget.onComplete,
+      );
     }
     final available = {
       widget.task,
@@ -131,11 +139,13 @@ class _Puzzle extends StatefulWidget {
     super.key,
     required this.method,
     required this.onComplete,
+    this.difficulty = Difficulty.hard,
     this.seconds,
     this.occurrence,
   });
   final String method;
   final VoidCallback onComplete;
+  final Difficulty difficulty;
   final int? seconds;
   final String? occurrence;
 
@@ -146,6 +156,9 @@ class _Puzzle extends StatefulWidget {
 class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
   static const _progressKey = 'daybreak.escape.v1';
   final _random = Random();
+  late final _deck = MathDeck(_random);
+  final _tiles = List.generate(9, (i) => i + 1);
+  int _target = 0;
   final _scroll = ScrollController();
   Timer? _pace;
   Timer? _reveal;
@@ -169,9 +182,7 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
       : 0;
   int get _rounds => _timed
       ? (max(widget.seconds!, 15) / _interval).ceil()
-      : widget.method == 'memory'
-      ? 1
-      : 3;
+      : widget.difficulty.rounds(widget.method);
 
   @override
   void initState() {
@@ -189,9 +200,9 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
       _prefs = await SharedPreferences.getInstance().timeout(
         const Duration(seconds: 2),
       );
-      final saved =
-          jsonDecode(_prefs!.getString(_progressKey) ?? '{}')
-              as Map<String, dynamic>;
+      final saved = jsonDecode(
+        _prefs!.getString(_progressKey) ?? '{}',
+      ) as Map<String, dynamic>;
       _progress = saved;
       final step = saved[_token];
       if (step is int && step > 0 && step < _rounds) _step = step;
@@ -227,15 +238,24 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
         } while (_answer == previous);
         _prompt = _answer;
       case 'math':
-        final a = 10 + _random.nextInt(80), b = 2 + _random.nextInt(8);
-        _answer = (a + b).toString();
-        _prompt = '$a + $b';
+        final problem = _timed
+            ? _deck.escape(_step)
+            : _deck.next(widget.difficulty);
+        _answer = problem.answer.toString();
+        _prompt = problem.prompt;
       case 'memory':
-        _answer = (1000 + _random.nextInt(9000)).toString();
+        _answer = List.generate(5 + _step, (_) => _random.nextInt(10)).join();
         _prompt = _answer;
         _memorize = true;
         _reveal = Timer(const Duration(seconds: 5), _hideCode);
       case 'taps':
+        if (!_timed) {
+          _tiles.shuffle(_random);
+          final previous = _target;
+          do {
+            _target = 1 + _random.nextInt(9);
+          } while (_target == previous);
+        }
       case 'holds':
         break;
     }
@@ -290,11 +310,24 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
       if (_entry == _answer) {
         _accepted = true;
       } else {
+        if (!_timed) _start();
         _wrong = true;
         _entry = '';
       }
     });
     if (_accepted && _remaining == 0) _advance();
+  }
+
+  void _tapNumber(int n) {
+    if (_done || _remaining > 0) return;
+    if (n == _target) {
+      _advance();
+    } else {
+      setState(() {
+        _start();
+        _wrong = true;
+      });
+    }
   }
 
   void _beginHold([int? pointer]) {
@@ -349,7 +382,8 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
     final title = switch (widget.method) {
       'codes' => 'Copy the code',
       'memory' => _memorize ? 'Remember these digits' : 'Enter the digits',
-      'math' => 'Solve the sum',
+      'math' => 'Solve the problem',
+      'taps' when !_timed => 'Find the number',
       'holds' => 'Hold and release',
       _ => 'Confirm each prompt',
     };
@@ -402,7 +436,9 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
                         ? '$_remaining s'
                         : _hold
                         ? 'Release'
-                        : 'Ready',
+                        : _timed
+                        ? 'Ready'
+                        : 'Tap $_target',
                     style: theme.textTheme.displayMedium?.copyWith(
                       color: theme.colorScheme.primary,
                     ),
@@ -410,7 +446,26 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(height: 28),
-                if (_taps)
+                if (_taps && !_timed) ...[
+                  if (_wrong) const Text('Missed it. Try a new target.'),
+                  for (int row = 0; row < 3; row++)
+                    Row(
+                      children: [
+                        for (final n in _tiles.skip(row * 3).take(3))
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: FilledButton.tonal(
+                                onPressed: _remaining == 0
+                                    ? () => _tapNumber(n)
+                                    : null,
+                                child: Text('$n'),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                ] else if (_taps)
                   FilledButton.icon(
                     onPressed: _remaining == 0 ? _advance : null,
                     icon: const Icon(Icons.touch_app_rounded),
@@ -486,6 +541,7 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
+                if (_memorize && _wrong) const Text('Try this new sequence'),
                 if (_memorize)
                   TextButton(
                     onPressed: _hideCode,

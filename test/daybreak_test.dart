@@ -540,6 +540,9 @@ void main() {
       await tap(t, find.byTooltip('Add alarm'));
       await tap(t, find.text('Wake-up challenge'));
       await tap(t, find.text('Mental math'));
+      await tap(t, find.text('Difficulty · Hard'));
+      await tap(t, find.text('Extreme'));
+      expect(find.text('12 two-step problems'), findsOneWidget);
       await tap(t, find.text('Quiet for 60 sec'));
       await tap(t, find.text('Ring again after 5 minutes'));
       await tap(t, find.text('Emergency escape'));
@@ -549,6 +552,11 @@ void main() {
       await tap(t, find.text('Done'));
       await tap(t, find.text('Save alarm'));
       final a = clock.alarms.single;
+      expect(a.copy().difficulty.name, 'extreme');
+      expect(
+        Alarm.fromJson(a.json()..remove('difficulty')).difficulty.name,
+        'hard',
+      );
       expect(a.escape, 'holds');
       expect(a.escapeSeconds, 60);
       expect(a.quietSeconds, 60);

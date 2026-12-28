@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import 'alarm.dart';
 import 'clock.dart';
+import 'challenges/exercises.dart';
 import 'design.dart';
 import 'ringing.dart';
 import 'protection.dart';
@@ -70,7 +71,7 @@ Future<void> editEscape(BuildContext context, Clock clock, Alarm a) async {
                 subtitle: Text(switch (entry.key) {
                   'codes' => 'Enter changing three-digit codes',
                   'holds' => 'Hold and release in stages',
-                  'math' => 'Solve short sums',
+                  'math' => 'Solve mixed arithmetic',
                   _ => 'Confirm one prompt at a time',
                 }),
                 trailing: Icon(
@@ -286,6 +287,27 @@ class _ChallengeSettingsState extends State<ChallengeSettings> {
               ),
           ]),
         ],
+        if (a.steps.any((s) => exercises.containsKey(s.first)))
+          ListTile(
+            leading: const Icon(Icons.tune),
+            title: Text('Difficulty · ${a.difficulty.label}'),
+            subtitle: Text(
+              [
+                for (final s in a.steps)
+                  if (exercises.containsKey(s.first))
+                    a.difficulty.description(s.first),
+              ].join(' · '),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final level = await choose(context, 'Challenge difficulty', {
+                for (final d in Difficulty.values) d: d.label,
+              }, selected: a.difficulty);
+              if (mounted && level != null) {
+                setState(() => a.difficulty = level);
+              }
+            },
+          ),
         if (a.steps.length < 2)
           TextButton.icon(
             onPressed: () => add(),

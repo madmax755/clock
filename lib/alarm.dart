@@ -1,5 +1,7 @@
 import 'package:uuid/uuid.dart';
 
+import 'challenges/exercises.dart';
+
 typedef Json = Map<String, dynamic>;
 
 const sounds = {
@@ -77,6 +79,7 @@ class Alarm {
   int volume = 70, fadeStart = 20, muteSeconds = 60;
   int snoozeMinutes = 5, snoozeLimit = 1, quietSeconds = 30, escapeSeconds = 30;
   bool protected = false, backup = false, fade = false, vibrate = true;
+  Difficulty difficulty = Difficulty.hard;
   List<List<String>> steps = [];
 
   bool get repeating => days.isNotEmpty;
@@ -137,6 +140,7 @@ class Alarm {
     'muteSeconds': muteSeconds,
     'snoozeMinutes': snoozeMinutes,
     'snoozeLimit': snoozeLimit,
+    'difficulty': difficulty.name,
     'steps': steps,
     'quietSeconds': quietSeconds,
     'backup': backup,
@@ -196,6 +200,11 @@ class Alarm {
         ..muteSeconds = m['muteSeconds'] ?? 60
         ..snoozeMinutes = m['snoozeMinutes']
         ..snoozeLimit = m['snoozeLimit']
+        ..difficulty =
+            Difficulty.values
+                .where((d) => d.name == m['difficulty'])
+                .firstOrNull ??
+            Difficulty.hard
         ..steps = [for (final row in m['steps']) List<String>.from(row)]
         ..quietSeconds = m['quietSeconds']
         ..backup = m['backup']

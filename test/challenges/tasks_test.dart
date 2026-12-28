@@ -98,34 +98,107 @@ void main() {
   testWidgets('timed math uses a separate minimum for every stage', (t) async {
     await escape(t, 'math');
     for (int i = 0; i < 3; i++) {
-      final prompt = t.widget<Text>(find.textContaining(' + ')).data!;
-      final sum = prompt.split(' + ').map(int.parse).reduce((a, b) => a + b);
-      await enter(t, '$sum');
+      final prompt = t.widget<Text>(find.textContaining(RegExp('[+×−]'))).data!;
+      final [a, op, b] = prompt.split(' ');
+      final value = switch (op) {
+        '×' => int.parse(a) * int.parse(b),
+        '−' => int.parse(a) - int.parse(b),
+        '+' => int.parse(a) + int.parse(b),
+        _ => throw StateError(prompt),
+      };
+      await enter(t, '$value');
       expect(completions, 0);
       await t.pump(const Duration(seconds: 5));
     }
     expect(completions, 1);
   });
 
-  testWidgets('a memory sequence is hidden before accepting input', (t) async {
+  Future<void> play(WidgetTester t, String task) async {
     await t.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: ChallengeTask(
-            task: 'memory',
+            task: task,
             library: TargetLibrary(),
             onComplete: () => completions++,
           ),
         ),
       ),
     );
-    final prompt = t
-        .widget<Text>(find.textContaining(RegExp(r'^[0-9]{4}$')))
-        .data!;
-    expect(find.text('Delete digit'), findsNothing);
-    await t.pump(const Duration(seconds: 5));
-    expect(find.text(prompt), findsNothing);
-    await enter(t, prompt);
+  }
+
+  testWidgets(
+    'memory grows over three rounds and shows a fresh code on error',
+    (t) async {
+      await play(t, 'memory');
+      for (int length = 5; length <= 7; length++) {
+        String code() => t
+            .widget<Text>(find.textContaining(RegExp('^[0-9]{$length}\$')))
+            .data!;
+        if (length == 6) {
+          final wrong = code().replaceRange(
+            0,
+            1,
+            code().startsWith('0') ? '1' : '0',
+          );
+          await t.tap(find.text('I’m ready'));
+          await t.pump();
+          await enter(t, wrong);
+          expect(find.text('Try this new sequence'), findsOneWidget);
+          expect(find.text('Step 2 of 3'), findsOneWidget);
+        }
+        final prompt = code();
+        expect(completions, 0);
+        await t.pump(const Duration(seconds: 5));
+        expect(find.text(prompt), findsNothing);
+        await enter(t, prompt);
+      }
+      expect(completions, 1);
+    },
+  );
+
+  testWidgets('math requires eight mixed two-operation problems', (t) async {
+    await play(t, 'math');
+    final types = <String>{};
+    for (int i = 0; i < 8; i++) {
+      expect(completions, 0);
+      expect(find.text('Step ${i + 1} of 8'), findsOneWidget);
+      final prompt = t.widget<Text>(find.textContaining(RegExp('[×÷]'))).data!;
+      final [a, b, c] = RegExp('[0-9]+')
+          .allMatches(prompt)
+          .map((m) => int.parse(m[0]!))
+          .toList();
+      final ops = prompt.replaceAll(RegExp('[^×÷+−]'), '');
+      types.add(ops);
+      final answer = switch (ops) {
+        '×+' => a * b + c,
+        '÷+' => a ~/ b + c,
+        '+×' => (a + b) * c,
+        '−×' => a - b * c,
+        _ => throw StateError(prompt),
+      };
+      if (ops == '÷+') expect(a % b, 0);
+      await enter(t, '$answer');
+    }
+    expect(types, hasLength(4));
+    expect(completions, 1);
+  });
+
+  testWidgets('ten paced targets reject early and incorrect taps', (t) async {
+    await play(t, 'taps');
+    for (int i = 0; i < 10; i++) {
+      await t.tap(find.text('1'));
+      await t.pump(const Duration(seconds: 2));
+      String target() =>
+          t.widget<Text>(find.textContaining('Tap ')).data!.split(' ').last;
+      if (i == 1) {
+        await enter(t, target() == '1' ? '2' : '1');
+        expect(find.text('Missed it. Try a new target.'), findsOneWidget);
+        await t.pump(const Duration(seconds: 2));
+      }
+      expect(find.text('Step ${i + 1} of 10'), findsOneWidget);
+      await enter(t, target());
+    }
     expect(completions, 1);
   });
 }

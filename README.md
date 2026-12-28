@@ -33,7 +33,7 @@
 
 1. Get the **v0.1.0 beta APK** for Android 10+ from [GitHub Releases](https://github.com/madmax755/clock/releases). Choose `Daybreak-0.1.0-release.apk`. [Wake-up protection](#wake-up-protection) is newer than v0.1.0. To try it before the next release, download **daybreak-direct-arm64-debug-signed** from the latest successful [Tests workflow](https://github.com/madmax755/clock/actions/workflows/tests.yml). There is no public iPhone download yet. If you have Xcode, see the [iOS build guide](docs/BUILD.md#ios) for testing on iOS 26+.
 2. Tap **+** and tap the large time to change it. Select repeat days or choose a date. Save the alarm and allow native scheduling when prompted.
-3. Choose **Wake-up challenge** to pair a QR code, barcode or NFC sticker. You can also try math, memory or paced taps without any hardware. Set up two steps or allow several targets to complete one step.
+3. Choose **Wake-up challenge** to pair a QR code, barcode or NFC sticker. You can also try math, memory or paced taps without any hardware. Hard starts with eight two-step math problems, three memory sequences of increasing length or ten shuffled number targets. Pick Expert or Extreme per alarm for more rounds and tougher arithmetic. Set up two steps or allow several targets to complete one step.
 4. Use **Silent rehearsal** to practice. Use **Test** in the editor to schedule a separate alarm in 30 seconds, then lock your phone. Cancel an upcoming test from the alarm list.
 
 ## Make it yours

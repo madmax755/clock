@@ -427,6 +427,7 @@ class _RingingState extends State<Ringing> {
                           _Phase.task => ChallengeTask(
                             key: ValueKey(step),
                             task: task,
+                            difficulty: rule.difficulty,
                             alternatives: steps[step].skip(1).toList(),
                             library: widget.clock.library,
                             onComplete: () => complete(),

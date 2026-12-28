@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171727">
+  <title>NFC alarm clock | Daybreak</title>
+  <meta name="description" content="Set up a Daybreak alarm that asks you to scan an NFC sticker. Learn which tags work, where to place one and how to test your alarm.">
+  <link rel="canonical" href="https://daybreak.maxkendall.com/nfc-alarm-clock/">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Daybreak">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="NFC alarm clock | Daybreak">
+  <meta property="og:description" content="Set up a Daybreak alarm that asks you to scan an NFC sticker. Learn which tags work, where to place one and how to test your alarm.">
+  <meta property="og:url" content="https://daybreak.maxkendall.com/nfc-alarm-clock/">
+  <meta property="og:image" content="https://daybreak.maxkendall.com/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Daybreak over a mountain sunrise alongside the Alarms and Wake-up challenge screens.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NFC alarm clock | Daybreak">
+  <meta name="twitter:description" content="Set up a Daybreak alarm that asks you to scan an NFC sticker. Learn which tags work, where to place one and how to test your alarm.">
+  <meta name="twitter:image" content="https://daybreak.maxkendall.com/og.png">
+  <meta name="twitter:image:alt" content="Daybreak over a mountain sunrise alongside the Alarms and Wake-up challenge screens.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://daybreak.maxkendall.com/nfc-alarm-clock/#faq",
+    "url": "https://daybreak.maxkendall.com/nfc-alarm-clock/",
+    "inLanguage": "en-GB",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does an NFC alarm work without Wi-Fi?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Daybreak schedules the alarm and matches the NFC tag on your phone. Emergency escape also works offline."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I scan the sticker from the lock screen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Start the scan in Daybreak after the alarm rings. Unlock the phone if prompted. On iPhone, the system Stop control can silence the alert without completing the in-app scan."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What if my phone cannot read the tag?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Check that NFC is available and enabled, then try holding different parts of the back of the phone near the tag. If it still fails during an alarm, open Emergency escape."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell site-header">
+    <a class="brand" href="/"><img src="/assets/daybreak-icon.png" width="36" height="36" alt="">Daybreak</a>
+    <nav aria-label="Main navigation">
+      <a href="/#guides">Guides</a>
+      <a class="nav-download" href="/#download">Try the beta <span aria-hidden="true">↘</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <article aria-labelledby="guide-title">
+      <header class="dawn guide-hero">
+        <div class="landscape" aria-hidden="true">
+          <div class="stars"></div>
+          <div class="sun"></div>
+          <div class="ridge ridge-far"></div>
+          <div class="ridge ridge-mid"></div>
+          <div class="ridge ridge-near"></div>
+        </div>
+        <div class="shell guide-intro">
+          <h1 id="guide-title">NFC alarm clock</h1>
+          <p>An NFC alarm asks you to hold your phone against a small tag to complete the wake-up task. Put the tag by the bathroom mirror or the kettle so finishing the alarm means reaching the place where you want to start your morning.</p>
+        </div>
+      </header>
+
+      <div class="shell guide-layout">
+        <nav class="guide-contents" aria-labelledby="contents-title">
+          <h2 id="contents-title">On this page</h2>
+          <ul>
+            <li><a href="#tag">What you need</a></li>
+            <li><a href="#setup">Set up and test the sticker</a></li>
+            <li><a href="#fallback">If the tag is out of reach</a></li>
+            <li><a href="#faq">Frequently asked questions</a></li>
+          </ul>
+        </nav>
+
+        <div class="guide-copy">
+          <section aria-labelledby="tag">
+            <h2 id="tag">What you need</h2>
+            <p>Use a phone with NFC and a compatible NDEF sticker. NDEF is the format the sticker uses to store its data. Daybreak can read a sticker that already has an NDEF message. For a blank sticker, choose a writable one so Daybreak can add a random ID with your permission.</p>
+            <p>On Android, enable NFC in system settings if your phone offers a switch. Check the sticker before fixing it in place. If it reads on a wooden surface but fails on a metal one, move it and try again.</p>
+          </section>
+
+          <section aria-labelledby="setup">
+            <h2 id="setup">Set up and test the sticker</h2>
+            <ol>
+              <li>Add an <strong>NFC sticker</strong> target in Daybreak and give it a name that reminds you where it is.</li>
+              <li>Read an existing NDEF sticker or select <strong>Set up blank sticker</strong>. Move the phone away when prompted, then scan again to verify the sticker.</li>
+              <li>Add the target to the alarm’s <strong>Wake-up challenge</strong>. Run <strong>Silent rehearsal</strong> from the spot where you’ll leave your phone overnight.</li>
+              <li>Use <strong>Test</strong> in the editor for a separate alarm in 30 seconds. Lock your phone and check that you can reach the in-app <strong>Scan tag</strong> action when it rings.</li>
+            </ol>
+          </section>
+
+          <section aria-labelledby="fallback">
+            <h2 id="fallback">If the tag is out of reach</h2>
+            <p>Use <strong>Emergency escape</strong> in Daybreak for an offline task if you lose the tag or your phone cannot read it. If you travel often, use a maths, memory or paced-tap challenge while you’re away. A <a href="/qr-code-barcode-alarm/">camera-scanned code</a> also works on phones without NFC.</p>
+          </section>
+
+          <section aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <div class="faq-list">
+              <details>
+                <summary>Does an NFC alarm work without Wi-Fi?</summary>
+                <p>Yes. Daybreak schedules the alarm and matches the NFC tag on your phone. Emergency escape also works offline.</p>
+              </details>
+              <details>
+                <summary>Can I scan the sticker from the lock screen?</summary>
+                <p>Start the scan in Daybreak after the alarm rings. Unlock the phone if prompted. On iPhone, the system Stop control can silence the alert without completing the in-app scan.</p>
+              </details>
+              <details>
+                <summary>What if my phone cannot read the tag?</summary>
+                <p>Check that NFC is available and enabled, then try holding different parts of the back of the phone near the tag. If it still fails during an alarm, open Emergency escape.</p>
+              </details>
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+
+    <div class="guide-related">
+      <nav class="shell" aria-labelledby="related-title">
+        <h2 id="related-title">Related guides</h2>
+        <ul>
+          <li><a href="/qr-code-barcode-alarm/">QR code and barcode alarms</a></li>
+          <li><a href="/iphone-alarmkit-alarms/">iPhone alarms with AlarmKit</a></li>
+          <li><a href="/wake-up-challenge-alarm-clocks/">Wake-up challenge alarm clocks compared</a></li>
+        </ul>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-layout">
+      <a class="brand" href="/"><img src="/assets/daybreak-icon.png" width="32" height="32" alt="">Daybreak</a>
+      <p>© 2026 Max Kendall</p>
+      <nav aria-label="Footer">
+        <a href="/privacy">Privacy</a>
+        <a href="https://github.com/madmax755/clock">Source on GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

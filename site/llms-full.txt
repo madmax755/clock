@@ -5,25 +5,63 @@ Daybreak is a free, local-first Flutter alarm clock by Max Kendall. It has no ad
 ## Availability
 
 - Android 10 and later. The v0.1.0 beta APK is at https://github.com/madmax755/clock/releases. Choose Daybreak-0.1.0-release.apk.
-- iPhone, iOS 26 and later, using AlarmKit. There is no public iPhone download yet.
-- Google Play and the App Store are coming soon.
+- Android distribution on Google Play is in closed testing.
+- iPhone, iOS 26 and later, using AlarmKit. The build is in TestFlight testing. There is no public iPhone download yet.
 - Locked-phone ringing, camera scanning and NFC still need testing on physical phones. Do not rely on the beta as your only alarm.
 
 ## Alarms and wake-up challenges
 
 Daybreak supports ordinary alarms, recurring alarms and quick naps of 10, 20 or 30 minutes or a custom duration. A nap can be extended.
 
-Optional wake-up challenges use a QR code, product barcode, compatible NFC tag, a math problem, a memory sequence or paced taps. You can set up two steps and practice with Silent rehearsal. The alarm editor can schedule a separate test in 30 seconds.
+Optional wake-up challenges use a QR code, product barcode, compatible NFC tag, a maths problem, a memory sequence or paced taps. You can set up two steps and practise with Silent rehearsal. The alarm editor can schedule a separate test in 30 seconds.
 
 An optional backup rings once five minutes after the original challenge alarm if the task is unfinished. Snoozing does not delay it.
 
-Emergency escape works offline. Choose copy codes, timed holds, mental math or paced taps and 15, 30 or 60 seconds of minimum effort. The Silence action is separate from finishing the escape.
+Emergency escape works offline. Choose copy codes, timed holds, mental maths or paced taps and 15, 30 or 60 seconds of minimum effort. The Silence action is separate from finishing the escape.
 
 ## Alarm delivery
 
 Android uses AlarmManager, a native ringing service and a lock-screen activity. Settings → Alarm readiness shows exact alarm access, notifications, full-screen presentation and volume. Reopen the app after a force-stop.
 
-On iPhone, iOS always provides a system Stop control for AlarmKit alerts. It can stop the alert without completing the challenge. The in-app quiet timer controls foreground playback only. The primary weekly schedule runs independently through AlarmKit. Daybreak schedules one backup occurrence at a time and tries to re-arm it after completion, a system action or reopening the app.
+On iPhone, grant alarm access when iOS asks. Scheduled AlarmKit alerts can ring through Focus and Silent mode. Daybreak shows countdowns via a Live Activity. iOS always provides a system Stop control that can stop the alert without completing the in-app challenge. The in-app quiet timer controls foreground playback only. The primary weekly schedule runs independently through AlarmKit. Daybreak schedules one backup occurrence at a time and tries to re-arm it after completion, a system action or reopening the app.
+
+## Alarm guides
+
+### A free Alarmy alternative
+
+https://daybreak.maxkendall.com/free-alarmy-alternative/
+
+Daybreak provides optional scan and on-screen tasks with no adverts, accounts or subscriptions. Alarmy offers basic features for free and an optional Premium subscription. If replacing a QR or barcode mission, add the code as a new target in Daybreak and rehearse the scan before using it with an alarm.
+
+### NFC alarm clock
+
+https://daybreak.maxkendall.com/nfc-alarm-clock/
+
+Use a phone with NFC and a compatible NDEF sticker. Daybreak can read an existing NDEF message or, with permission, write a random ID to a blank writable tag. Verify the target with a second scan. Start the scan from Daybreak when the alarm rings. The match and the Emergency escape both work offline.
+
+### QR code and barcode alarms
+
+https://daybreak.maxkendall.com/qr-code-barcode-alarm/
+
+Pair a printed QR code or an EAN-8, EAN-13, UPC-A or Code 128 barcode. Daybreak can also make a printable QR card. Share or print it before leaving setup, verify the target, then assign it to an alarm. Try a rehearsal in the lighting you expect in the morning.
+
+### How much does Alarmy cost?
+
+https://daybreak.maxkendall.com/alarmy-cost/
+
+The guide cites examples of Alarmy’s listed Apple in-app purchases in the UK and US, checked on 28 December 2026. These listings show amounts but don’t specify the billing interval for those entries. Check the offer shown in the app for the price, billing period and renewal details.
+
+### iPhone alarms with AlarmKit
+
+https://daybreak.maxkendall.com/iphone-alarmkit-alarms/
+
+AlarmKit handles iOS 26 alarm delivery once authorised. Daybreak shows supported countdowns on the Lock Screen, in StandBy or in the Dynamic Island on devices that have one. The system Stop control can stop ringing before a Daybreak challenge is complete.
+
+### Wake-up challenge alarm clocks compared
+
+https://daybreak.maxkendall.com/wake-up-challenge-alarm-clocks/
+
+Daybreak provides QR, barcode, NFC, maths, memory and paced taps. Alarmy documents missions such as maths, shaking the phone and taking a photo, plus an Android QR and barcode mission. Sleep as Android documents QR, barcode, NFC and maths tasks as well as a follow-up Wake-Up Check. Choose based on your phone, the task you need and whether you also want sleep tracking.
 
 ## Privacy
 

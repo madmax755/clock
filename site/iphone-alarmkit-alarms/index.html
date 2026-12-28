@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171727">
+  <title>iPhone alarms with AlarmKit | Daybreak</title>
+  <meta name="description" content="Learn how Daybreak uses AlarmKit on iOS 26, what rings through Focus and Silent mode, and what the iPhone Stop button means for wake-up challenges.">
+  <link rel="canonical" href="https://daybreak.maxkendall.com/iphone-alarmkit-alarms/">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Daybreak">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="iPhone alarms with AlarmKit | Daybreak">
+  <meta property="og:description" content="Learn how Daybreak uses AlarmKit on iOS 26, what rings through Focus and Silent mode, and what the iPhone Stop button means for wake-up challenges.">
+  <meta property="og:url" content="https://daybreak.maxkendall.com/iphone-alarmkit-alarms/">
+  <meta property="og:image" content="https://daybreak.maxkendall.com/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Daybreak over a mountain sunrise alongside the Alarms and Wake-up challenge screens.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="iPhone alarms with AlarmKit | Daybreak">
+  <meta name="twitter:description" content="Learn how Daybreak uses AlarmKit on iOS 26, what rings through Focus and Silent mode, and what the iPhone Stop button means for wake-up challenges.">
+  <meta name="twitter:image" content="https://daybreak.maxkendall.com/og.png">
+  <meta name="twitter:image:alt" content="Daybreak over a mountain sunrise alongside the Alarms and Wake-up challenge screens.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": "https://daybreak.maxkendall.com/iphone-alarmkit-alarms/#faq",
+    "url": "https://daybreak.maxkendall.com/iphone-alarmkit-alarms/",
+    "inLanguage": "en-GB",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Do Daybreak alarms ring in Silent mode or with Focus on?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "AlarmKit alerts can break through Silent mode and Focus after you grant alarm access. Use Daybreak’s 30-second test to check how your phone rings."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can a challenge require me to scan a tag before iOS stops ringing?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. iOS provides a system Stop control that can stop the AlarmKit alert. Scanning the tag completes the challenge in Daybreak."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use Daybreak on an older version of iOS?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "AlarmKit was introduced with iOS 26. Daybreak requires iOS 26 or later on iPhone."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell site-header">
+    <a class="brand" href="/"><img src="/assets/daybreak-icon.png" width="36" height="36" alt="">Daybreak</a>
+    <nav aria-label="Main navigation">
+      <a href="/#guides">Guides</a>
+      <a class="nav-download" href="/#download">Try the beta <span aria-hidden="true">↘</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <article aria-labelledby="guide-title">
+      <header class="dawn guide-hero">
+        <div class="landscape" aria-hidden="true">
+          <div class="stars"></div>
+          <div class="sun"></div>
+          <div class="ridge ridge-far"></div>
+          <div class="ridge ridge-mid"></div>
+          <div class="ridge ridge-near"></div>
+        </div>
+        <div class="shell guide-intro">
+          <h1 id="guide-title">iPhone alarms with AlarmKit</h1>
+          <p>On iOS 26 or later, Daybreak schedules alarms through Apple’s AlarmKit. After you grant permission, iOS handles the scheduled alert, including when the screen is locked. Daybreak handles the wake-up challenge inside the app.</p>
+        </div>
+      </header>
+
+      <div class="shell guide-layout">
+        <nav class="guide-contents" aria-labelledby="contents-title">
+          <h2 id="contents-title">On this page</h2>
+          <ul>
+            <li><a href="#ringing">What AlarmKit does</a></li>
+            <li><a href="#stop">What happens when you tap Stop</a></li>
+            <li><a href="#test">Test the whole routine on your iPhone</a></li>
+            <li><a href="#faq">Frequently asked questions</a></li>
+          </ul>
+        </nav>
+
+        <div class="guide-copy">
+          <section aria-labelledby="ringing">
+            <h2 id="ringing">What AlarmKit does</h2>
+            <p><a href="https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit">Apple’s AlarmKit documentation</a> explains that its alarms can break through Focus and Silent mode. Save an alarm and allow alarm access when iOS asks. If you previously declined, check Daybreak’s permissions in Settings.</p>
+            <p>During a countdown, Daybreak uses a Live Activity to show the time left. It can appear on the Lock Screen, in StandBy and in the Dynamic Island on iPhones that have one.</p>
+          </section>
+
+          <section aria-labelledby="stop">
+            <h2 id="stop">What happens when you tap Stop</h2>
+            <p>iOS always provides a system <strong>Stop</strong> control. It stops the alert even if you haven’t scanned the code, touched the NFC tag or finished the puzzle. To complete the challenge, open Daybreak and follow the task on its ringing screen.</p>
+            <p>If you set a quiet period for the walk to a tag, it only controls in-app sound while Daybreak is open. The original AlarmKit alert is controlled by iOS.</p>
+          </section>
+
+          <section aria-labelledby="test">
+            <h2 id="test">Test the whole routine on your iPhone</h2>
+            <ol>
+              <li>Set an alarm and grant Daybreak alarm access.</li>
+              <li>If you added a task, try <strong>Silent rehearsal</strong> first. Use <strong>Test</strong> in the editor to schedule a separate alarm in 30 seconds.</li>
+              <li>Lock the phone. Check that you hear the alert and can get to the task you chose. Keep a second alarm while testing the beta.</li>
+            </ol>
+            <p>Daybreak’s iPhone build is in TestFlight testing and has no public App Store download. If you have access to the test build, use an iPhone with iOS 26 or later.</p>
+          </section>
+
+          <section aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <div class="faq-list">
+              <details>
+                <summary>Do Daybreak alarms ring in Silent mode or with Focus on?</summary>
+                <p>AlarmKit alerts can break through Silent mode and Focus after you grant alarm access. Use Daybreak’s 30-second test to check how your phone rings.</p>
+              </details>
+              <details>
+                <summary>Can a challenge require me to scan a tag before iOS stops ringing?</summary>
+                <p>No. iOS provides a system Stop control that can stop the AlarmKit alert. Scanning the tag completes the challenge in Daybreak.</p>
+              </details>
+              <details>
+                <summary>Can I use Daybreak on an older version of iOS?</summary>
+                <p>AlarmKit was introduced with iOS 26. Daybreak requires iOS 26 or later on iPhone.</p>
+              </details>
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+
+    <div class="guide-related">
+      <nav class="shell" aria-labelledby="related-title">
+        <h2 id="related-title">Related guides</h2>
+        <ul>
+          <li><a href="/nfc-alarm-clock/">NFC alarm clock</a></li>
+          <li><a href="/qr-code-barcode-alarm/">QR code and barcode alarms</a></li>
+          <li><a href="/wake-up-challenge-alarm-clocks/">Wake-up challenge alarm clocks compared</a></li>
+        </ul>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-layout">
+      <a class="brand" href="/"><img src="/assets/daybreak-icon.png" width="32" height="32" alt="">Daybreak</a>
+      <p>© 2026 Max Kendall</p>
+      <nav aria-label="Footer">
+        <a href="/privacy">Privacy</a>
+        <a href="https://github.com/madmax755/clock">Source on GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

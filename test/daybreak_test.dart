@@ -22,6 +22,7 @@ void main() {
   String admin = 'absent';
   final adminCalls = <bool>[];
   bool recovered = false;
+  final snoozed = <String, DateTime>{};
   bool fail = false;
   bool unavailable = false;
   Future<void> setupClock() async {
@@ -34,6 +35,7 @@ void main() {
     admin = 'absent';
     adminCalls.clear();
     recovered = false;
+    snoozed.clear();
     active = [];
     fail = false;
     unavailable = false;
@@ -54,6 +56,10 @@ void main() {
                 'audible': true,
                 'scheduled': rules.keys.toList(),
                 'active': active,
+                'snoozed': snoozed.keys.toList(),
+                'nextTimes': snoozed.map(
+                  (id, at) => MapEntry(id, at.millisecondsSinceEpoch),
+                ),
                 'revisions': rules.map((id, a) => MapEntry(id, a['revision'])),
               };
             case 'settings':
@@ -355,6 +361,75 @@ void main() {
       await t.pumpWidget(const SizedBox());
     },
   );
+
+  test('snoozed alarms reject every change until finished', () async {
+    await setupClock();
+    final a = Alarm(label: 'Work')..days = [1, 2, 3, 4, 5, 6, 7];
+    await clock.save(a);
+    snoozed[a.id] = DateTime.now().add(const Duration(minutes: 5));
+    await clock.refresh();
+    final saved = clock.alarms.single;
+    for (final edit in [
+      saved.copy()..enabled = false,
+      saved.copy()..hour = 9,
+      saved.copy()..overrideAt = saved.armed,
+    ]) {
+      await expectLater(
+        clock.save(edit, approvedRevision: saved.revision),
+        throwsStateError,
+      );
+    }
+    await expectLater(clock.save(saved, delete: true), throwsStateError);
+    expect(rules[a.id]!['revision'], saved.revision);
+    // A stale lock is rechecked with the phone instead of blocking forever.
+    snoozed.clear();
+    await clock.save(saved.copy()..enabled = false);
+    expect(rules, isEmpty);
+  });
+
+  testWidgets('snoozed alarms and naps offer no way to edit or cancel', (
+    t,
+  ) async {
+    await setupClock();
+    final a = Alarm(label: 'Work')..days = [1, 2, 3, 4, 5, 6, 7];
+    final nap = Alarm(label: 'Nap', kind: 'nap')
+      ..armed = DateTime.now().add(const Duration(minutes: 20));
+    await clock.save(a);
+    await clock.save(nap);
+    await show(t);
+    // An editor left open underneath the ringing screen must not save either.
+    await tap(t, find.text('Work · Every day'));
+    expect(find.text('Edit alarm'), findsOneWidget);
+    snoozed[a.id] = DateTime.now().add(const Duration(minutes: 5));
+    snoozed[nap.id] = DateTime.now().add(const Duration(minutes: 6));
+    await clock.refresh();
+    await t.pumpAndSettle();
+    final revision = rules[a.id]!['revision'];
+    await tap(t, find.text('Save alarm'));
+    expect(find.text(snoozedText), findsOneWidget);
+    expect(find.text('Edit alarm'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+
+    expect(find.byTooltip('Cancel Nap'), findsNothing);
+    expect(find.text('Extend 5 minutes'), findsNothing);
+    expect(find.textContaining('locked until finished'), findsOneWidget);
+    expect(t.widget<Switch>(find.byType(Switch).first).onChanged, isNull);
+    await tap(t, find.text('Work · Every day'));
+    expect(find.text('Edit alarm'), findsNothing);
+    await tap(t, find.byTooltip('Options for Work'));
+    expect(find.text('Duplicate'), findsOneWidget);
+    for (final label in [
+      'Edit alarm',
+      'Next occurrence only',
+      'Delete alarm',
+    ]) {
+      expect(find.text(label), findsNothing);
+    }
+    expect(rules, hasLength(2));
+    expect(rules[a.id]!['revision'], revision);
+    await t.pumpWidget(const SizedBox());
+  });
 
   testWidgets(
     'Clock handoff sends only regular time and repeat days, without changing Daybreak',

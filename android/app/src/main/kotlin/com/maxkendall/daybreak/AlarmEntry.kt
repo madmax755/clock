@@ -33,8 +33,13 @@ internal class AlarmEntry(private val data: JSONObject) {
     val vibrate: Boolean get() = data.optBoolean("vibrate")
     val isBackup: Boolean get() = data.optBoolean("backupRing")
     val exception: Long get() = data.optLong("overrideAt")
-    val isTimer: Boolean get() = data.optString("kind") != "alarm" || role == Role.SNOOZE
     val elapsedAt: Long get() = data.optLong("elapsedAt")
+    /** Waiting to ring again. A snooze near the backup leaves only the backup registered. */
+    private val snoozed get() = role == Role.SNOOZE || (role == Role.BACKUP && snoozes > 0)
+    val isTimer: Boolean get() = data.optString("kind") != "alarm" || snoozed
+
+    /** Expires with the restore window so a lost registration can never lock an alarm for good. */
+    fun locked(now: Long) = snoozed && at > now - 5 * MINUTE
 
     override fun toString(): String = data.toString()
 

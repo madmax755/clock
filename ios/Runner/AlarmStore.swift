@@ -92,11 +92,25 @@ final class AlarmStore {
     return followUp
   }
 
+  /// Snoozing must not open a way around the wake-up task.
+  private func requireUnlocked(_ id: String) throws {
+    guard let entry = entries[id] else { return }
+    let alarms = try manager.alarms
+    let alerting = alarms.contains { entry.tokens.contains($0.id) && $0.state == .alerting }
+    if alerting || entry.session?.active == true {
+      throw AlarmFailure("Finish the ringing alarm before changing it.")
+    }
+    if entry.snoozed(registered: Set(alarms.map(\.id))) {
+      throw AlarmFailure("This alarm is snoozed. Finish it when it rings again before changing it.")
+    }
+  }
+
   private func replace(_ rule: AlarmRule) async throws {
     try rule.validate()
     guard manager.authorizationState == .authorized else {
       throw AlarmFailure("Allow Daybreak to schedule alarms in Settings.")
     }
+    try requireUnlocked(rule.id)
     var entry = AlarmEntry(rule: rule, primary: UUID())
     let old = entries[rule.id]
     // Register both new alerts before touching a working routine. This also
@@ -121,6 +135,7 @@ final class AlarmStore {
 
   private func cancel(_ id: String) throws {
     guard let entry = entries[id] else { return }
+    try requireUnlocked(id)
     for alarm in try manager.alarms where entry.tokens.contains(alarm.id) {
       try manager.cancel(id: alarm.id)
     }
@@ -306,6 +321,7 @@ final class AlarmStore {
     var revisions = [String: String]()
     var nextTimes = [String: Int64]()
     var active = [(Date, [String: Any])]()
+    var snoozed = [String]()
     var problem = warning
     if authorized {
       do {
@@ -344,6 +360,7 @@ final class AlarmStore {
         }
         active.append((session.original, details))
       }
+      if entry.snoozed(registered: ids) { snoozed.append(id) }
       let primaryRegistered = ids.contains(entry.primary)
       if primaryRegistered || (!entry.rule.repeats && !tokens.isDisjoint(with: ids)) {
         scheduled.append(id)
@@ -359,6 +376,7 @@ final class AlarmStore {
     result["revisions"] = revisions
     result["nextTimes"] = nextTimes
     result["active"] = active.sorted { $0.0 < $1.0 }.map { $0.1 }
+    result["snoozed"] = snoozed
     result["warning"] = problem
     return result
   }

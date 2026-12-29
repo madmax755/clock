@@ -154,6 +154,15 @@ struct AlarmEntry: Codable {
 
   var tokens: Set<UUID> { Set([primary, backup?.token, snooze?.token].compactMap { $0 }) }
 
+  /// Waiting to ring again. A snooze near the backup leaves only the backup.
+  /// Require a live registration so a lost alert can never lock the alarm.
+  func snoozed(registered: Set<UUID>) -> Bool {
+    guard let session, !session.active, session.snoozes > 0 else { return false }
+    return [snooze, backup].compactMap { $0 }.contains {
+      $0.original == session.original && registered.contains($0.token)
+    }
+  }
+
   mutating func muteOnce(now: Date = .now) -> Bool {
     let seconds = min(rule.muteSeconds ?? 60, 120)
     guard rule.challenge, seconds > 0, var current = session, current.active,

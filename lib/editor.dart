@@ -421,6 +421,11 @@ Future<void> editAlarm(
   Alarm? rule,
   bool duplicate = false,
 }) async {
+  if (rule != null &&
+      !duplicate &&
+      (await snoozeBlocks(context, clock, rule.id) || !context.mounted)) {
+    return;
+  }
   final draft = rule?.copy() ?? clock.draft();
   if (duplicate) {
     draft.id = uuid.v4();

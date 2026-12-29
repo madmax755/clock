@@ -64,6 +64,26 @@ struct RunnerTests {
     #expect(restored.tokens == [primary, snooze.token, backup.token])
   }
 
+  @Test func pendingSnoozeLocksOnlyWhileItsAlertIsRegistered() {
+    let time = Date(timeIntervalSince1970: 1_800_000_000)
+    let primary = UUID()
+    var entry = AlarmEntry(rule: rule(time), primary: primary)
+    let backup = FollowUp(token: UUID(), original: time, fire: time.addingTimeInterval(300))
+    entry.backup = backup
+    #expect(!entry.snoozed(registered: [primary, backup.token]))
+    entry.activate(primary, now: time)
+    #expect(!entry.snoozed(registered: [backup.token]))
+    entry.session?.snoozes = 1
+    entry.session?.active = false
+    #expect(entry.snoozed(registered: [backup.token]))
+    #expect(!entry.snoozed(registered: [primary]))
+    let snooze = FollowUp(token: UUID(), original: time, fire: time.addingTimeInterval(120))
+    entry.snooze = snooze
+    #expect(entry.snoozed(registered: [snooze.token]))
+    entry.activate(snooze.token, now: snooze.fire)
+    #expect(!entry.snoozed(registered: [snooze.token, backup.token]))
+  }
+
   @Test func newWeeklyFiringStartsWithNoPreviousProgress() throws {
     let calendar = Calendar.current
     let first = try #require(calendar.nextDate(

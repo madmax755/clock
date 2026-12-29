@@ -284,15 +284,16 @@ class _AlarmListState extends State<AlarmList> {
   }
 
   Future<void> options(Alarm a) async {
+    final locked = clock.snoozed(a.id);
     final choice = await choose(context, a.name, {
-      'edit': 'Edit alarm',
-      if (a.repeating && a.enabled && (!apple || a.challenge))
+      if (!locked) 'edit': 'Edit alarm',
+      if (!locked && a.repeating && a.enabled && (!apple || a.challenge))
         'once': 'Next occurrence only',
       if (a.enabled) 'clock': 'Separate Clock backup',
       'duplicate': 'Duplicate',
       if (a.challenge) 'practice': 'Rehearse challenge',
       'test': 'Test in 30 seconds',
-      'delete': 'Delete alarm',
+      if (!locked) 'delete': 'Delete alarm',
     });
     if (!mounted) return;
     switch (choice) {
@@ -407,6 +408,7 @@ class _AlarmListState extends State<AlarmList> {
 
   Widget temporary(Alarm a) {
     final t = clock.time(a, DateTime.now());
+    final locked = clock.snoozed(a.id);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Group([
@@ -416,15 +418,17 @@ class _AlarmListState extends State<AlarmList> {
           subtitle: Text(
             t == null
                 ? 'Not scheduled'
-                : '${clockText(context, t)} · ${countdown(t, DateTime.now())}',
+                : '${locked ? 'Snoozed · ' : ''}${clockText(context, t)} · ${countdown(t, DateTime.now())}',
           ),
-          trailing: IconButton(
-            tooltip: 'Cancel ${a.name}',
-            onPressed: () => remove(a),
-            icon: const Icon(Icons.close),
-          ),
+          trailing: locked
+              ? const Icon(Icons.snooze)
+              : IconButton(
+                  tooltip: 'Cancel ${a.name}',
+                  onPressed: () => remove(a),
+                  icon: const Icon(Icons.close),
+                ),
         ),
-        if (a.kind == 'nap' && t != null)
+        if (a.kind == 'nap' && t != null && !locked)
           TextButton(
             onPressed: () =>
                 save(a.copy()..armed = t.add(const Duration(minutes: 5))),
@@ -440,6 +444,8 @@ class _AlarmListState extends State<AlarmList> {
         a.overrideAt?.isAfter(now) == true ||
         a.replacement?.isAfter(now) == true;
     final travel = a.travelAt?.isAfter(now) == true;
+    final locked = clock.snoozed(a.id);
+    final again = clock.status.next[a.id];
     return Padding(
       padding: const EdgeInsets.only(bottom: 11),
       child: Material(
@@ -497,6 +503,13 @@ class _AlarmListState extends State<AlarmList> {
                           ),
                         ],
                       ),
+                      if (locked)
+                        Text(
+                          again == null
+                              ? 'Snoozed · locked until finished'
+                              : 'Snoozed until ${clockText(context, again)} · locked until finished',
+                          style: const TextStyle(color: peach),
+                        ),
                       if (missed)
                         const Text(
                           'Not scheduled · tap to retry',
@@ -518,15 +531,17 @@ class _AlarmListState extends State<AlarmList> {
                   label: 'Enable ${a.name}',
                   child: Switch(
                     value: a.enabled,
-                    onChanged: (v) {
-                      if (v &&
-                          a.date != null &&
-                          !(a.next(now)?.isAfter(now) ?? false)) {
-                        editAlarm(context, clock, rule: a);
-                      } else {
-                        save(a.copy()..enabled = v);
-                      }
-                    },
+                    onChanged: locked
+                        ? null
+                        : (v) {
+                            if (v &&
+                                a.date != null &&
+                                !(a.next(now)?.isAfter(now) ?? false)) {
+                              editAlarm(context, clock, rule: a);
+                            } else {
+                              save(a.copy()..enabled = v);
+                            }
+                          },
                   ),
                 ),
                 IconButton(
@@ -660,6 +675,8 @@ class _AlarmListState extends State<AlarmList> {
                           icon: Icon(
                             first == null
                                 ? Icons.add
+                                : clock.snoozed(first.id)
+                                ? Icons.snooze
                                 : first.kind != 'alarm'
                                 ? Icons.close
                                 : first.challenge
@@ -670,6 +687,8 @@ class _AlarmListState extends State<AlarmList> {
                           label: Text(
                             first == null
                                 ? 'Set an alarm'
+                                : clock.snoozed(first.id)
+                                ? 'Snoozed · ${first.name}'
                                 : first.kind != 'alarm'
                                 ? 'Cancel ${first.name}'
                                 : first.travelAt == t

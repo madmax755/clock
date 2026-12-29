@@ -1,0 +1,1 @@
+Snoozed alarms stay locked until they ring again and you finish them.

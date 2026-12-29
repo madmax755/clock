@@ -84,15 +84,18 @@ Future<void> editEscape(BuildContext context, Clock clock, Alarm a) async {
               ),
           ]),
           const Caption('Minimum effort'),
-          SegmentedButton<int>(
-            segments: [
-              for (final n in [15, 30, 60])
-                ButtonSegment(value: n, label: Text('$n sec')),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final seconds in const [15, 30, 60, 120, 300])
+                ChoiceChip(
+                  label: Text(escapeDurationLabel(seconds)),
+                  selected: draft.escapeSeconds == seconds,
+                  onSelected: (_) =>
+                      change(() => draft.escapeSeconds = seconds),
+                ),
             ],
-            selected: {draft.escapeSeconds},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) =>
-                change(() => draft.escapeSeconds = s.first),
           ),
           const Hint(
             'Works offline without a camera or tag. Mistakes only repeat the current step. A timed mute pauses sound without completing the alarm.',
@@ -368,7 +371,7 @@ class _ChallengeSettingsState extends State<ChallengeSettings> {
               leading: const Icon(Icons.lock_open_rounded),
               title: const Text('Emergency escape'),
               subtitle: Text(
-                '${escapes[a.escape]} · ${a.escapeSeconds} seconds',
+                '${escapes[a.escape]} · ${escapeDurationLabel(a.escapeSeconds)}',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
@@ -886,7 +889,7 @@ class _AlarmEditorState extends State<AlarmEditor> {
                 ),
                 if (a.challenge) ...[
                   Hint(
-                    '${a.quietSeconds == 0 ? 'Keep ringing' : '${a.quietSeconds}s quiet start'}  ·  ${escapes[a.escape]} for ${a.escapeSeconds}s to escape',
+                    '${a.quietSeconds == 0 ? 'Keep ringing' : '${a.quietSeconds}s quiet start'}  ·  ${escapes[a.escape]} for ${escapeDurationLabel(a.escapeSeconds)} to escape',
                   ),
                   if (a.backup && next != null)
                     Hint(
@@ -903,7 +906,7 @@ class _AlarmEditorState extends State<AlarmEditor> {
                       leading: const Icon(Icons.timer_outlined),
                       title: const Text('Protection & escape task'),
                       subtitle: Text(
-                        '${escapes[a.escape]} · ${a.escapeSeconds} sec',
+                        '${escapes[a.escape]} · ${escapeDurationLabel(a.escapeSeconds)}',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () async {

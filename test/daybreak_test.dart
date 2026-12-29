@@ -622,8 +622,13 @@ void main() {
       await tap(t, find.text('Ring again after 5 minutes'));
       await tap(t, find.text('Emergency escape'));
       await tap(t, find.text('Timed holds'));
-      await tap(t, find.text('60 sec'));
+      await tap(t, find.text('2 min'));
+      await tap(t, find.text('Try escape'));
+      expect(find.text('Step 1 of 24'), findsOneWidget);
+      await tap(t, find.byTooltip('Close practice'));
+      await tap(t, find.text('5 min'));
       await tap(t, find.text('Done').last);
+      expect(find.text('Timed holds · 5 min'), findsOneWidget);
       await tap(t, find.text('Done'));
       await tap(t, find.text('Save alarm'));
       final a = clock.alarms.single;
@@ -633,7 +638,7 @@ void main() {
         'hard',
       );
       expect(a.escape, 'holds');
-      expect(a.escapeSeconds, 60);
+      expect(a.copy().escapeSeconds, 300);
       expect(a.quietSeconds, 60);
       expect(a.backup, true);
       await t.pumpWidget(const SizedBox());

@@ -22,6 +22,9 @@ const escapes = {
 };
 const uuid = Uuid();
 
+String escapeDurationLabel(int seconds) =>
+    seconds > 60 && seconds % 60 == 0 ? '${seconds ~/ 60} min' : '$seconds sec';
+
 DateTime? timestamp(Object? n) =>
     n is int ? DateTime.fromMillisecondsSinceEpoch(n) : null;
 

@@ -181,7 +181,7 @@ class Settings extends StatelessWidget {
                   leading: const Icon(Icons.lock_open_rounded),
                   title: const Text('Default escape'),
                   subtitle: Text(
-                    '${escapes[clock.defaultEscape]} · ${clock.defaultSeconds} sec',
+                    '${escapes[clock.defaultEscape]} · ${escapeDurationLabel(clock.defaultSeconds)}',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () async {

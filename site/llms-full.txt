@@ -17,7 +17,7 @@ Optional wake-up challenges use a QR code, product barcode, compatible NFC tag, 
 
 An optional backup rings once five minutes after the original challenge alarm if the task is unfinished. Snoozing does not delay it.
 
-Emergency escape works offline. Choose copy codes, timed holds, mental maths or paced taps and 15, 30 or 60 seconds of minimum effort. The Silence action is separate from finishing the escape.
+Emergency escape works offline. Choose copy codes, timed holds, mental maths or paced taps and set a minimum duration. The Silence action is separate from finishing the escape.
 
 ## Alarm delivery
 

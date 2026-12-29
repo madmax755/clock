@@ -404,23 +404,30 @@ class _PuzzleState extends State<_Puzzle> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 12),
               if (_rounds > 1) ...[
-                Row(
-                  children: [
-                    for (int i = 0; i < _rounds; i++)
-                      Expanded(
-                        child: Container(
-                          height: 5,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                            color: i < _step
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(5),
+                if (_rounds > 20)
+                  LinearProgressIndicator(
+                    value: _step / _rounds,
+                    minHeight: 5,
+                    borderRadius: BorderRadius.circular(5),
+                  )
+                else
+                  Row(
+                    children: [
+                      for (int i = 0; i < _rounds; i++)
+                        Expanded(
+                          child: Container(
+                            height: 5,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              color: i < _step
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
                 const SizedBox(height: 10),
                 Semantics(
                   liveRegion: true,

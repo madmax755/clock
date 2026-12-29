@@ -102,7 +102,7 @@ class ProtectionSwitch extends StatelessWidget {
     title: const Text('Protect alarm'),
     subtitle: Text(
       rule.protected
-          ? '${escapes[rule.escape]} · ${rule.escapeSeconds} sec to change or cancel${rule.challenge ? '. Your wake-up challenge stays the same.' : ' and to dismiss.'}'
+          ? '${escapes[rule.escape]} · ${escapeDurationLabel(rule.escapeSeconds)} to change or cancel${rule.challenge ? '. Your wake-up challenge stays the same.' : ' and to dismiss.'}'
           : 'Require a task to change, cancel or dismiss',
     ),
     value: rule.protected,

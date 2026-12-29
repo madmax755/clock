@@ -191,7 +191,7 @@ class _RingingState extends State<Ringing> {
         challenge
             ? 'Complete this task to end your alarm.'
             : timed
-            ? '${escapes[rule.escape]} · ${rule.escapeSeconds} sec to dismiss'
+            ? '${escapes[rule.escape]} · ${escapeDurationLabel(rule.escapeSeconds)} to dismiss'
             : 'Ready when you are.',
     };
     return PopScope(

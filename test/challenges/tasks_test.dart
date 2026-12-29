@@ -113,6 +113,21 @@ void main() {
     expect(completions, 1);
   });
 
+  testWidgets('five-minute escape requires all 100 paced taps', (t) async {
+    await escape(t, 'taps', seconds: 300);
+    final confirm = find.widgetWithText(FilledButton, 'Confirm');
+    for (var step = 1; step <= 100; step++) {
+      await t.pump(const Duration(milliseconds: 2999));
+      expect(find.text('Step $step of 100'), findsOneWidget);
+      expect(t.widget<FilledButton>(confirm).onPressed, isNull);
+      expect(completions, 0);
+      await t.pump(const Duration(milliseconds: 1));
+      await t.tap(confirm);
+      await t.pump();
+    }
+    expect(completions, 1);
+  });
+
   Future<void> play(WidgetTester t, String task) async {
     await t.pumpWidget(
       MaterialApp(

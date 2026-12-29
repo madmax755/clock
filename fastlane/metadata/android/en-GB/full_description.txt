@@ -1,0 +1,23 @@
+Daybreak is a local-first alarm clock built to actually get you out of bed.
+
+Wake-up challenges
+Dismiss an alarm by completing a challenge: scan a QR code, barcode or NFC tag you've registered (for example on the bathroom mirror or the coffee machine), solve quick maths problems, memorise a pattern, or tap through a sequence.
+
+Quick naps
+Start a short nap timer in a couple of taps when you just need a quick rest.
+
+Wake-up protection
+Daybreak helps make sure your alarms actually ring and aren't quietly silenced.
+
+Emergency escape
+Configure an offline emergency escape so you're never completely stuck if you can't complete a challenge.
+
+Private by design
+* No ads
+* No accounts or sign-in
+* Alarms and settings stay on your device
+* Works offline
+
+Reliable scheduled alarms that ring on the lock screen with a full-screen alarm screen, so you don't miss them.
+
+Daybreak is open source under the MIT licence: https://github.com/madmax755/clock

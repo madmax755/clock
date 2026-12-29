@@ -4,7 +4,7 @@ Daybreak is a free, local-first Flutter alarm clock by Max Kendall. It has no ad
 
 ## Availability
 
-- Android 10 and later. The v0.1.3 beta APK is at https://github.com/madmax755/clock/releases. Choose Daybreak-0.1.3-arm64.apk.
+- Android 10 and later. The v0.1.7 beta APK is at https://github.com/madmax755/clock/releases. Choose daybreak-0.1.7.apk.
 - Android distribution on Google Play is in closed testing.
 - iPhone, iOS 26 and later, using AlarmKit. The build is in TestFlight testing. There is no public iPhone download yet.
 - Locked-phone ringing, camera scanning and NFC still need testing on physical phones. Do not rely on the beta as your only alarm.

@@ -5,6 +5,15 @@ import 'challenges/challenges.dart';
 import 'clock.dart';
 import 'design.dart';
 
+/// Explain why a snoozed alarm can't be changed, before any editor or task opens.
+Future<bool> snoozeBlocks(BuildContext context, Clock clock, String id) async {
+  if (!clock.snoozed(id)) return false;
+  await clock.refresh();
+  if (!clock.snoozed(id)) return false;
+  if (context.mounted) message(context, snoozedText);
+  return true;
+}
+
 /// Approve exactly one mutation of the saved revision. Never hold the clock's
 /// platform queue while the user works through the task.
 Future<bool> saveAlarm(
@@ -13,6 +22,9 @@ Future<bool> saveAlarm(
   Alarm draft, {
   bool delete = false,
 }) async {
+  if (await snoozeBlocks(context, clock, draft.id) || !context.mounted) {
+    return false;
+  }
   final original = clock.byId(draft.id);
   final change = draft.copy();
   String? approved;

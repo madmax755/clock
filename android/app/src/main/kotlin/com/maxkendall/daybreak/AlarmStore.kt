@@ -50,6 +50,7 @@ internal class AlarmStore(private val context: Context) {
             "scheduled" to nextTimes.keys.toList(), "nextTimes" to nextTimes,
             "revisions" to records.associate { it.id to it.revision },
             "active" to active.map { it.state() },
+            "snoozed" to records.filter { it.locked(System.currentTimeMillis()) }.map { it.id }.distinct(),
         )
     }
 
@@ -104,12 +105,21 @@ internal class AlarmStore(private val context: Context) {
         remove.filterNot { it.token in retained }.forEach(::revoke)
     }
 
+    /** Snoozing must not open a way around the wake-up task. */
+    private fun checkUnlocked(entries: List<AlarmEntry>) {
+        check(entries.none { it.role == Role.ACTIVE }) { "Finish the ringing alarm before changing it." }
+        val now = System.currentTimeMillis()
+        check(entries.none { it.locked(now) }) {
+            "This alarm is snoozed. Finish it when it rings again before changing it."
+        }
+    }
+
     fun schedule(rule: Map<*, *>) {
         check(notifications) { "Allow alarm notifications in Android settings." }
         val primary = AlarmEntry.primary(rule)
         check(primary.at > System.currentTimeMillis()) { "Choose a time in the future." }
         val previous = entries.filter { it.id == primary.id }
-        check(previous.none { it.role == Role.ACTIVE }) { "Finish the ringing alarm before editing it." }
+        checkUnlocked(previous)
         val newEntry = if (primary.isTimer) {
             primary.timed(SystemClock.elapsedRealtime() + primary.at - System.currentTimeMillis())
         } else primary
@@ -119,7 +129,7 @@ internal class AlarmStore(private val context: Context) {
 
     fun cancel(id: String) {
         val previous = entries.filter { it.id == id }
-        check(previous.none { it.role == Role.ACTIVE }) { "Finish the ringing alarm before cancelling it." }
+        checkUnlocked(previous)
         replace(previous, emptyList())
         labels.edit().remove(id).apply()
         refresh()
@@ -156,7 +166,10 @@ internal class AlarmStore(private val context: Context) {
                 val now = System.currentTimeMillis()
                 val backup = same.firstOrNull { it.role == Role.BACKUP }
                 val keep = mutableListOf<AlarmEntry>()
-                if (backup != null) keep.add(backup.afterSnooze(item))
+                // Track elapsed time so moving the phone's clock can't drop or postpone the next ring.
+                if (backup != null) {
+                    keep.add(backup.afterSnooze(item).timed(SystemClock.elapsedRealtime() + backup.at - now))
+                }
                 if (!mergeBackup(now, item.snoozeMinutes, backup?.at)) {
                     val delay = item.snoozeMinutes * MINUTE
                     keep.add(item.snooze(now + delay).timed(SystemClock.elapsedRealtime() + delay))
@@ -225,10 +238,14 @@ internal class AlarmStore(private val context: Context) {
                         replace(group, group.map { it.reschedule(it.at + at - first.at) })
                     }
                     first.isTimer && first.elapsedAt > 0 && reason == Intent.ACTION_LOCKED_BOOT_COMPLETED &&
-                        first.at > now -> {
-                        // Elapsed time starts at zero after reboot. Rebase the remaining interval.
-                        val rebased = first.timed(SystemClock.elapsedRealtime() + first.at - now)
-                        prefs.edit().putString(first.token, rebased.toString()).commit()
+                        first.at >= now - 5 * MINUTE -> {
+                        // Elapsed time starts at zero after reboot. Rebase the remaining intervals.
+                        val edit = prefs.edit()
+                        group.filter { it.elapsedAt > 0 }.forEach {
+                            val rebased = it.timed(SystemClock.elapsedRealtime() + (it.at - now).coerceAtLeast(1))
+                            edit.putString(it.token, rebased.toString())
+                        }
+                        edit.commit()
                         group.forEach(::register)
                     }
                     first.at < now - 5 * MINUTE -> replace(group, emptyList())

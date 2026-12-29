@@ -44,6 +44,8 @@
 
 **One-time mute.** Choose Off, 30 seconds, one minute (default) or two minutes in **Sound**. Quick naps have the same controls under **Volume & mute**. A mute pauses the challenge alarm once, including across snoozes and backups. The backup still rings at its scheduled time. On iPhone, timed playback resumes while Daybreak is open.
 
+**Snoozed means locked.** Until a snoozed alarm rings again and you finish it, Daybreak won’t let you edit, skip, postpone, turn off or delete it.
+
 **A quiet walk.** Keep ringing or take 30 or 60 quiet seconds while getting to a target. An optional backup rings once at the five-minute mark if unfinished. Snoozing never pushes that deadline back.
 
 **Lost the sticker?** [Emergency escape](docs/screens/escape.png) offers code entry, timed holds, mental math or paced taps. Choose 15, 30 or 60 seconds of minimum effort. Mistakes only repeat the current step. Muting never completes a challenge.

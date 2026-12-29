@@ -17,6 +17,9 @@ String errorText(Object e) => switch (e) {
   _ => e.toString().replaceFirst('Bad state: ', ''),
 };
 
+const snoozedText =
+    'This alarm is snoozed. Finish it when it rings again before changing it.';
+
 class Readiness {
   Readiness(Map m)
     : authorized = m['authorized'] == true,
@@ -27,6 +30,7 @@ class Readiness {
       recovered = m['recovered'] == true,
       warning = m['warning'],
       registered = Set<String>.from(m['scheduled'] ?? []),
+      snoozed = Set<String>.from(m['snoozed'] ?? []),
       revisions = Map<String, String>.from(m['revisions'] ?? {}),
       next = {
         for (final e in (m['nextTimes'] as Map? ?? {}).entries)
@@ -36,7 +40,7 @@ class Readiness {
   final bool authorized, notifications, fullScreen, audible, recovered;
   final String admin;
   final String? warning;
-  final Set<String> registered;
+  final Set<String> registered, snoozed;
   final Map<String, String> revisions;
   final Map<String, DateTime> next;
   final List<Firing> active;
@@ -151,6 +155,8 @@ class Clock extends ChangeNotifier {
     if (!delete) alarms.insert(index < 0 ? alarms.length : index, a);
   }
 
+  /// Snoozed and waiting to ring again. Changes stay blocked until finished.
+  bool snoozed(String id) => status.snoozed.contains(id);
   Alarm? byId(String id) => alarms.where((a) => a.id == id).firstOrNull;
   List<String> linked(String target) => [
     for (final a in alarms)
@@ -186,6 +192,11 @@ class Clock extends ChangeNotifier {
     if (!_loaded || problem != null) {
       await _refresh();
       if (problem != null) throw StateError(problem!);
+    }
+    if (snoozed(draft.id)) {
+      // It may have rung or expired since the last status.
+      await _refresh();
+      if (snoozed(draft.id)) throw StateError(snoozedText);
     }
     // Validate the saved rule inside the queue. A draft can change its
     // protection or escape settings, and an alarm can fire mid-confirmation.

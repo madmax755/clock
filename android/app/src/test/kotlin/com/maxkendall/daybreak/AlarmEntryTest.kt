@@ -48,6 +48,24 @@ class AlarmEntryTest {
         assertEquals(1, again.snoozes)
     }
 
+    @Test fun pendingSnoozeLocksTheAlarmUntilItRingsOrExpires() {
+        val (primary, backup) = AlarmEntry.primary(rule).withBackup()
+        val active = primary.ring(null)
+        val snooze = active.snooze(1_000_000L)
+        assertTrue(snooze.locked(999_000L))
+        assertTrue(snooze.locked(1_000_000L + 4 * MINUTE))
+        assertFalse(snooze.locked(1_000_000L + 5 * MINUTE))
+        assertFalse(snooze.ring(null).locked(999_000L))
+        // A snooze merged into the backup leaves only the backup pending.
+        assertFalse(backup.locked(backup.at - 1))
+        assertFalse(backup.isTimer)
+        val merged = AlarmEntry(JSONObject(backup.afterSnooze(active).toString()))
+        assertTrue(merged.locked(merged.at - 1))
+        assertTrue(merged.isTimer)
+        assertFalse(primary.locked(primary.at - 1))
+        assertFalse(primary.following(primary.at).locked(primary.at))
+    }
+
     @Test fun earlyReplacementDoesNotTriggerOriginalAlarmOrRepeatTravel() {
         val original = 1_870_000_000_000L
         val primary = AlarmEntry.primary(rule + mapOf(

@@ -1,6 +1,6 @@
 # Daybreak
 
-Daybreak is a free, local-first Flutter alarm clock by Max Kendall. It has no ads, subscriptions or accounts. The package and bundle identifier is com.maxkendall.daybreak.
+Daybreak is a free, local-first Flutter alarm clock by Max Kendall, with optional QR code and NFC wake-up challenges. It has no ads, subscriptions or accounts. The package and bundle identifier is com.maxkendall.daybreak.
 
 ## Availability
 

@@ -15,8 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      flutter: ${{ steps.detect.outputs.flutter }}
+      android: ${{ steps.detect.outputs.android }}
+      ios: ${{ steps.detect.outputs.ios }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Detect affected jobs
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: bash .github/scripts/ci-changes.sh
+
   flutter:
     name: Flutter (analyze + tests)
+    needs: changes
+    if: needs.changes.outputs.flutter != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -30,6 +51,8 @@ jobs:
 
   android:
     name: Android (debug APK + native tests)
+    needs: changes
+    if: needs.changes.outputs.android != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -64,6 +87,8 @@ jobs:
 
   android-direct:
     name: Android (direct-download APK)
+    needs: changes
+    if: needs.changes.outputs.android != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -94,6 +119,8 @@ jobs:
 
   ios:
     name: iOS (AlarmKit + Countdown)
+    needs: changes
+    if: needs.changes.outputs.ios != 'false'
     runs-on: macos-26
     timeout-minutes: 45
     steps:

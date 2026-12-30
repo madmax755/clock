@@ -88,6 +88,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
       - uses: ./.github/actions/flutter
       - name: Install Android platform
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
@@ -212,11 +213,10 @@ jobs:
 
   start-ios:
     name: Start iOS workflows
-    needs: [prepare, release]
+    needs: [prepare]
     if: >-
       !cancelled() && needs.prepare.result == 'success' &&
-      needs.prepare.outputs.ios == 'true' &&
-      (needs.release.result == 'success' || needs.prepare.outputs.publish == 'false')
+      needs.prepare.outputs.ios == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

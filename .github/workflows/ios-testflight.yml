@@ -21,7 +21,7 @@ concurrency:
 jobs:
   testflight:
     name: iOS (signed IPA)
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       BUNDLE_ID: com.maxkendall.daybreak
@@ -157,7 +157,7 @@ jobs:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           BUILD_NUMBER: ${{ steps.version.outputs.ios_build_number }}
-          WAIT_SECONDS: "900"
+          WAIT_SECONDS: "0"
         run: python3 .ci-tools/tool/asc_dist_signing.py build-status
       - name: Clean up signing credentials
         if: always() && steps.signing.outcome != 'skipped'

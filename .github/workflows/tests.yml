@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
     paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
   workflow_dispatch:
@@ -50,11 +50,11 @@ jobs:
       - run: flutter test --no-pub --concurrency=4
 
   android:
-    name: Android (APK + native tests)
+    name: Android (debug APK + native tests)
     needs: changes
     if: needs.changes.outputs.android != 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,11 +63,21 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
       - uses: ./.github/actions/flutter
       - name: Install Android platform
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
       - run: flutter build apk --debug --no-pub
       - run: cd android && bash gradlew :app:testDebugUnitTest
+      - name: Verify standard build omits Device Admin
+        run: |
+          set -euo pipefail
+          inspector="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          "$inspector" manifest print build/app/outputs/flutter-apk/app-debug.apk > "$RUNNER_TEMP/standard.xml"
+          if grep -q 'BIND_DEVICE_ADMIN' "$RUNNER_TEMP/standard.xml"; then
+            echo "::error::Device Admin must be absent from standard builds"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: daybreak-debug
@@ -75,18 +85,31 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Verify direct-download APK and standard build
+  android-direct:
+    name: Android (direct-download APK)
+    needs: changes
+    if: needs.changes.outputs.android != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: ./.github/actions/flutter
+      - name: Install Android platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
+      - name: Verify direct-download APK
         run: |
           set -euo pipefail
           DAYBREAK_DIRECT_APK=true flutter build apk --release --target-platform android-arm64 --no-pub
           inspector="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           "$inspector" manifest print build/app/outputs/flutter-apk/app-release.apk > "$RUNNER_TEMP/direct.xml"
-          "$inspector" manifest print build/app/outputs/flutter-apk/app-debug.apk > "$RUNNER_TEMP/standard.xml"
           grep -q 'com.maxkendall.daybreak.DaybreakAdmin' "$RUNNER_TEMP/direct.xml"
-          if grep -q 'BIND_DEVICE_ADMIN' "$RUNNER_TEMP/standard.xml"; then
-            echo "::error::Device Admin must be absent from standard builds"
-            exit 1
-          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: daybreak-direct-arm64-debug-signed
@@ -98,7 +121,7 @@ jobs:
     name: iOS (AlarmKit + Countdown)
     needs: changes
     if: needs.changes.outputs.ios != 'false'
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

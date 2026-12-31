@@ -578,6 +578,7 @@ details p { padding: 0 1.65rem 1rem 0; color: var(--body); }
 
 .footer-layout {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: .85rem;
@@ -585,6 +586,8 @@ details p { padding: 0 1.65rem 1rem 0; color: var(--body); }
 }
 
 .footer-layout p { font-size: .85rem; color: var(--soft); }
+.footer-layout .footer-more { flex-basis: 100%; margin: 0; }
+.footer-layout .footer-more a { color: var(--soft); }
 
 .article-page {
   min-height: 65vh;

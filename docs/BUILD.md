@@ -51,12 +51,29 @@ Test the native Stop and Start challenge controls, the snooze countdown, lock-sc
 | Workflow | When | Output |
 | --- | --- | --- |
 | [Tests](../.github/workflows/tests.yml) | Code pushes, pull requests and manual runs | Flutter analysis and tests, Android debug APK, direct ARM64 APK, manifest checks and JVM tests, unsigned iOS build including Countdown |
-| [Build](../.github/workflows/ios.yml) | Manual or a published non-prerelease | Compute a version, build Android APK/AAB and dispatch the iOS workflow. Publishing defaults off on manual runs. |
+| [Build](../.github/workflows/ios.yml) | Stable tag push, published stable GitHub Release, or manual run | Build Android APK/AAB and dispatch iOS builds. Automatic runs publish to GitHub Releases, Play internal and TestFlight. |
 | [iOS release](../.github/workflows/ios-release.yml) | Manual or dispatched by Build | Unsigned IPA, optionally attached to an existing release |
-| [iOS TestFlight](../.github/workflows/ios-testflight.yml) | Explicit signed build | Signed IPA. Upload requires a separate opt-in. |
+| [iOS TestFlight](../.github/workflows/ios-testflight.yml) | Dispatched by Build or run manually | Signed IPA. Automatic store releases enable upload. Manual dispatch defaults to upload off. |
 | [App Store Connect build status](../.github/workflows/asc-build-status.yml) | Manual | Processing status for an iOS build number |
 
 For an artifact-only run, open **Build** and choose the platforms with **publish** and **stores** off. Use tag `v0.1.0` to build that exact version, or choose a patch, minor or major bump. The build number is 2000 + major × 10000 + minor × 100 + patch. An existing tag always rebuilds its own commit.
+
+### Cut a release
+
+1. Wait for checks to pass on the commit you want to release on `main`. Choose a new stable tag whose build number exceeds the highest version code on Google Play. For example, `v0.1.8` builds version `0.1.8` with build number `2108` on both platforms.
+2. Tag that commit and push the tag. Replace `v0.1.8` with your release version.
+
+   ```sh
+   git fetch origin main
+   git tag -a v0.1.8 origin/main -m 'Daybreak 0.1.8'
+   git push origin refs/tags/v0.1.8
+   ```
+
+3. Check **Build** for the GitHub Release and completed Play internal release. Check the dispatched **iOS TestFlight** run for the signed upload and App Store Connect for processing status. The workflows publish only to Play internal and upload to TestFlight without submitting for App Store review.
+
+Tags such as `v0.1.8-rc1` and GitHub prereleases do not trigger store publishing. Publishing a stable GitHub Release separately also starts **Build**. Releases created by the workflow token do not trigger another run. If both entry points run, Play skips an already completed internal version and TestFlight skips a build that App Store Connect has already accepted or is processing. Rerun a failed publishing job after fixing the cause. Keep release tags on their original commits.
+
+Manual **Build** runs still default to **publish** and **stores** off. Enable **publish** to create or update the GitHub Release. Enable both to publish the selected platforms to the stores.
 
 ### Signing and stores
 
@@ -65,6 +82,8 @@ Use repository Actions secrets. The tests and unsigned workflows need no distrib
 - **Android publishing** requires ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Play internal additionally requires PLAY_SERVICE_ACCOUNT_JSON and a configured Play listing. Complete the exact alarm, full-screen alert and foreground service declarations applicable to the app.
 - **iOS signing** requires APPLE_TEAM_ID. Supply IOS_DISTRIBUTION_P12_BASE64, IOS_DISTRIBUTION_P12_PASSWORD, IOS_PROVISIONING_PROFILE_BASE64 and IOS_WIDGET_PROFILE_BASE64 together. Both App Store profiles must include the same distribution certificate.
 - **TestFlight uploads** also need APP_STORE_CONNECT_API_KEY_BASE64, APP_STORE_CONNECT_KEY_ID and APP_STORE_CONNECT_ISSUER_ID. With upload enabled and all four manual signing inputs absent, the signing helper can issue a temporary certificate and two profiles for the registered IDs. It records the resources for cleanup. Do not share credentials across repositories by checking them in.
+
+Run the mocked store tests locally with `python3 -m unittest discover -s tool -p '*_test.py'`.
 
 The version and signing helpers follow the Simmer and Fall Line workflow conventions. See the [tool license](../tool/LICENSE). The two bundled alert tones can be regenerated with `python3 tool/alarm_tones.py`.
 

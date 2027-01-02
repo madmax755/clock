@@ -72,6 +72,8 @@ Android’s [Active apps stop control](https://developer.android.com/develop/bac
 
 Use Flutter 3.50.4 and Dart 3.14.4. The [build guide](docs/BUILD.md) covers prerequisites, native verification, GitHub Actions and optional signing.
 
+Push a stable `vX.Y.Z` tag to publish to GitHub Releases, Google Play internal testing and TestFlight. Follow the [release checklist](docs/BUILD.md#cut-a-release).
+
 ```sh
 flutter pub get --enforce-lockfile
 flutter analyze --no-pub

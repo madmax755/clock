@@ -357,15 +357,44 @@ def cleanup(work):
     shutil.rmtree(work)
 
 
+def find_app_id(api):
+    apps = [a for a in api.get_all("/v1/apps", {"filter[bundleId]": BUNDLE})
+            if a["attributes"].get("bundleId") == BUNDLE]
+    return apps[0]["id"] if apps else None
+
+
+def check_upload(args):
+    """Skip a build that App Store Connect has already accepted."""
+    api = connect()
+    app_id = find_app_id(api)
+    if not app_id:
+        raise Failure(f"No App Store Connect app with bundle id {BUNDLE}")
+    builds = api.get_all("/v1/builds", {
+        "filter[app]": app_id,
+        "filter[version]": args.build_number,
+        "filter[processingState]": "PROCESSING,VALID",
+    })
+    if not builds:
+        # The upload can be visible before App Store Connect creates the build.
+        builds = api.get_all(f"/v1/apps/{app_id}/buildUploads", {
+            "filter[cfBundleShortVersionString]": args.build_name,
+            "filter[cfBundleVersion]": args.build_number,
+            "filter[platform]": "IOS",
+            "filter[state]": "PROCESSING,COMPLETE",
+        })
+    if builds:
+        log(f"App Store Connect already accepted {args.build_name} ({args.build_number}).")
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            output.write("skip=true\n")
+
+
 def build_status(args):
     """Report App Store Connect's processing state of an uploaded build."""
     api = connect()
-    apps = [a for a in api.get_all("/v1/apps", {"filter[bundleId]": BUNDLE})
-            if a["attributes"].get("bundleId") == BUNDLE]
-    if not apps:
+    app_id = find_app_id(api)
+    if not app_id:
         warn(f"No App Store Connect app with bundle id {BUNDLE}")
         return 0
-    app_id = apps[0]["id"]
     deadline = time.time() + args.wait
     while True:
         builds = api.get_all("/v1/builds", {"filter[app]": app_id,
@@ -385,7 +414,8 @@ def build_status(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["setup", "cleanup", "build-status"])
+    parser.add_argument("command", choices=["setup", "cleanup", "build-status", "check-upload"])
+    parser.add_argument("--build-name", default=os.getenv("BUILD_NAME"))
     parser.add_argument("--build-number", default=os.getenv("BUILD_NUMBER"))
     parser.add_argument("--wait", type=int, default=int(os.getenv("WAIT_SECONDS") or 0))
     args = parser.parse_args()
@@ -396,6 +426,10 @@ def main():
         cleanup(run_dir())
     elif args.command == "setup":
         setup(run_dir())
+    elif args.command == "check-upload":
+        if not args.build_name or not args.build_number:
+            raise Failure("Set a build name and build number to check.")
+        check_upload(args)
     elif args.build_number:
         return build_status(args)
     else:

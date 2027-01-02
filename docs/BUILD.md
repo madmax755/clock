@@ -80,8 +80,8 @@ Manual **Build** runs still default to **publish** and **stores** off. Enable **
 Use repository Actions secrets. The tests and unsigned workflows need no distribution credentials.
 
 - **Android publishing** requires ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Play internal additionally requires PLAY_SERVICE_ACCOUNT_JSON and a configured Play listing. Complete the exact alarm, full-screen alert and foreground service declarations applicable to the app.
-- **iOS signing** requires APPLE_TEAM_ID. Supply IOS_DISTRIBUTION_P12_BASE64, IOS_DISTRIBUTION_P12_PASSWORD, IOS_PROVISIONING_PROFILE_BASE64 and IOS_WIDGET_PROFILE_BASE64 together. Both App Store profiles must include the same distribution certificate.
-- **TestFlight uploads** also need APP_STORE_CONNECT_API_KEY_BASE64, APP_STORE_CONNECT_KEY_ID and APP_STORE_CONNECT_ISSUER_ID. With upload enabled and all four manual signing inputs absent, the signing helper can issue a temporary certificate and two profiles for the registered IDs. It records the resources for cleanup. Do not share credentials across repositories by checking them in.
+- **iOS signing** requires `APPLE_TEAM_ID`, `IOS_DISTRIBUTION_P12_BASE64`, and `IOS_DISTRIBUTION_P12_PASSWORD`. Set `IOS_DISTRIBUTION_CERT_ID` to identify the shared certificate directly or let the workflow look it up by serial number. `IOS_PROVISIONING_PROFILE_BASE64` and `IOS_WIDGET_PROFILE_BASE64` independently override profile lookup for the app and widget. Both profiles must include the shared certificate.
+- **Profile lookup and TestFlight uploads** require `APP_STORE_CONNECT_API_KEY_BASE64`, `APP_STORE_CONNECT_KEY_ID`, and `APP_STORE_CONNECT_ISSUER_ID`. For each bundle ID that needs a profile, the workflow reuses an active App Store profile with more than seven days left or creates one with the shared certificate. Cleanup removes runner-local signing material. Store credentials in GitHub Actions secrets.
 
 Run the mocked store tests locally with `python3 -m unittest discover -s tool -p '*_test.py'`.
 
